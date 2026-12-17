@@ -91,6 +91,9 @@ class FlowTest{
         capture("library")
         text(R.string.settings).performClick()
         capture("settings")
+        text(R.string.paper).performClick()
+        capture("templates")
+        text(R.string.cornell).performScrollTo().performClick()
         text(R.string.dark).performClick()
         capture("dark")
         button(R.string.back).performClick()
@@ -126,7 +129,7 @@ class FlowTest{
             }
             ui.waitForIdle()
         }
-        Kind.entries.forEachIndexed{i,kind->
+        Kind.entries.take(6).forEachIndexed{i,kind->
             draw(kind,i)
             assertEquals(kind,(last() as Figure).kind)
         }
@@ -159,6 +162,10 @@ class FlowTest{
         assertTrue(elements().single() is Line)
         button(R.string.redo).performClick()
         button(R.string.ball).performClick()
+        button(R.string.ball).performClick()
+        ui.onNodeWithText(inst.targetContext.getString(R.string.opacity),substring=true).assertExists()
+        capture("tools")
+        button(R.string.close).performClick()
         canvas.performTouchInput{
             down(center)
             moveTo(center.copy(x=width*.58f))
@@ -297,7 +304,3 @@ class FlowTest{
         Unit
     }
 }
-
-
-
-

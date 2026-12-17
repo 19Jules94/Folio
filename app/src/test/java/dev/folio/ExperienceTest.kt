@@ -36,6 +36,32 @@ class ExperienceTest {
         assertFalse(lib.books.first().trashed)
         assertEquals(lib,readIndex(codec.encodeToString(lib)))
     }
+    @Test fun selectionAndRecognitionTakePrecedenceOverSaving(){
+        assertEquals(IslandState.Detected,islandState(false,Kind.Circle,false,false,true,IslandState.Saving))
+        assertEquals(IslandState.Selection,islandState(false,null,false,false,true,IslandState.Saved))
+        assertEquals(IslandState.Error,islandState(true,null,true,false,false,IslandState.Saved))
+    }
+    @Test fun noShapePreservesSource(){
+        val line=Line(Tool.Pencil,42,3f,180,listOf(Sample(2f,1f),Sample(3f,2f)))
+        assertNull(line.asFigure())
+        assertEquals(2,line.points.size)
+    }
+    @Test fun trashResumeAndSettings(){
+        val book=Book("Test",pages=listOf(Page(5),Page(6),Page(7)),trashed=true)
+        val state=Library(listOf(book.copy(lastPage=book.pages.last().id,opened=42)),
+            prefs=Prefs(defaultTool=Tool.Pen,dockTop=true,favorites=listOf(1,2),smart=false))
+        assertEquals(state,readIndex(codec.encodeToString(state)))
+    }
+    @Test fun manualShapesRoundTrip(){
+        for(kind in Kind.entries){
+            val original=manual(kind,Sample(5f,6f),Sample(125f,84f))
+            val figure=Motion(original.center,10f,20f,1.3f,.6f).apply(original) as Figure
+            val page=Page(lines=listOf(figure))
+            assertEquals(page,decodePage(codec.encodeToString(page)))
+            assertEquals(setOf(figure.id),lasso(page.lines,figure.outline().bounds().pad(2f).corners()))
+            assertEquals(kind.closed,figure.outline().first()==figure.outline().last())
+        }
+    }
     @Test fun independentStyles(){
         val p=Prefs().paint(45).copy(tool=Tool.Pen).paint(9)
         assertEquals(45,p.color)
