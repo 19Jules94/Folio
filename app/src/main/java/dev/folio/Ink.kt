@@ -101,31 +101,36 @@ class InkView(context:Context):View(context){
     var commit:(Element?,Set<String>,Line?)->Unit={_,_,_->}
     private var candidate:Figure?=null
     private var preview:Rendered?=null
-    private var anchor:Sample?=null
+    private val hold=Hold()
+    var detected:(Kind?)->Unit={}
     private var pending:Job?=null
     private var generation=0L
     private fun previewFigure(figure:Figure?){
         candidate=figure?.copy(color=brush.current,width=brush.width,alpha=opacity)
         preview=candidate?.render()
+        if(brush.mode==Mode.Ink)detected(candidate?.kind)
         invalidate()
     }
     private fun watch(q:Sample){
         if(!brush.smart||brush.tool==Tool.Marker)return
-        if(anchor?.distance(q)?.let{it<=3.5f*unit}==true)return
-        anchor=q
+        if(!hold.restart(q,samples.size+1,unit))return
         if(preview!=null)previewFigure(null)
         generation++
         pending?.cancel()
         removeCallbacks(recognize)
-        if(samples.size>=3)postDelayed(recognize,Recognizer.HOLD_MS)
+        if(samples.size+1>=4)postDelayed(recognize,Recognizer.HOLD_MS)
     }
     private val recognize=Runnable{
         val token=generation
-        val raw=samples.toList()
+        val raw=samples.take(hold.count)
         pending=CoroutineScope(Dispatchers.Main.immediate).launch{
-            val match=withContext(Dispatchers.Default){Recognizer.recognize(raw)}
+            val match=withContext(Dispatchers.Default){Recognizer.recognize(raw.forRecognition())}
             if(token==generation && pointer>=0 && match!=null)previewFigure(match.figure)
         }
+    }
+    override fun onWindowFocusChanged(hasWindowFocus:Boolean){
+        super.onWindowFocusChanged(hasWindowFocus)
+        if(!hasWindowFocus)cancelStroke()
     }
     override fun onDetachedFromWindow(){
         cancelStroke()
@@ -134,6 +139,7 @@ class InkView(context:Context):View(context){
     init {contentDescription=context.getString(R.string.ink); isClickable=true}
     fun bind(book:Book,next:Page,p:Prefs,fit:Int,selection:Set<String>){
         val refresh=selection!=ids||page!==next
+        if(pointer>=0 && (p.mode!=prefs.mode||p.tool!=prefs.tool||p.smart!=prefs.smart))cancelStroke()
         prefs=p
         if(page!==next){
             val reset=page.id!=next.id
@@ -220,7 +226,8 @@ class InkView(context:Context):View(context){
         generation++
         pending?.cancel()
         removeCallbacks(recognize)
-        anchor=null;candidate=null;preview=null
+        if(candidate!=null)detected(null)
+        hold.clear();candidate=null;preview=null
         drag=null;motion=null;polygon.rewind();lastVertex=null;vertices.clear()
         pointer=-1;trace=null;samples.clear();removed.clear();invalidate()
     }
@@ -276,7 +283,7 @@ class InkView(context:Context):View(context){
                 (transform.x(e.getX(i)) in 0f..w && transform.y(e.getY(i)) in 0f..h))){
                 pointer=e.getPointerId(i);stylus=pen
                 brush=if(type==MotionEvent.TOOL_TYPE_ERASER)prefs.copy(tool=Tool.Eraser,mode=Mode.Ink) else prefs
-                opacity=when(brush.tool){Tool.Marker->82;Tool.Pencil->150;else->255}
+                opacity=brush.opacity[brush.tool.ordinal]
                 if(brush.mode==Mode.Ink&&brush.tool!=Tool.Eraser)trace=Trace(brush.tool,brush.current,brush.width,opacity)
                 requestUnbufferedDispatch(e)
                 add(e,i,-1)

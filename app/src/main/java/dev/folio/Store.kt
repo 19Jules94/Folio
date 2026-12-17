@@ -27,6 +27,14 @@ data class Block(val key:String,val part:Int,val bytes:ByteArray)
 @Database(entities=[Block::class],version=1,exportSchema=false)
 abstract class FolioDb:RoomDatabase(){ abstract fun blocks():Blocks }
 
+// Additive index migration. Legacy page records remain independent and untouched.
+internal fun readIndex(data:String):Library{
+    val index=codec.decodeFromString<Library>(data)
+    return index.copy(books=index.books.map{book->
+        if(book.lastPage==null||book.pages.any{it.id==book.lastPage})book else book.copy(lastPage=null)
+    })
+}
+
 class Archive(private val dao:Blocks){
 
     private var saved=emptyMap<String,Page>()
@@ -36,7 +44,7 @@ class Archive(private val dao:Blocks){
         fun data(id:String)=java.io.ByteArrayOutputStream().apply{
             records.getValue(id).forEach{write(it.bytes)}
         }.toString("UTF-8")
-        val index=codec.decodeFromString<Library>(data("index"))
+        val index=readIndex(data("index"))
         return index.copy(books=index.books.map{book->book.copy(pages=book.pages.map{
             decodePage(data(it.id)).also{decoded->require(decoded.id==it.id)}
         })}).also{saved=it.pagesById()}
@@ -104,6 +112,12 @@ class Store(private val archive:Archive){
 class Desk(val store:Store):ViewModel(){
     fun preferences(p:Prefs)=store.update{it.copy(prefs=p)}
     fun put(b:Book)=store.update{lib->lib.copy(books=lib.books.filterNot{it.id==b.id}+b.copy(changed=System.currentTimeMillis()))}
+    fun visit(id:String,page:String)=store.update{lib->lib.copy(books=lib.books.map{
+        if(it.id==id)it.copy(lastPage=page,opened=System.currentTimeMillis()) else it
+    })}
+    fun trash(b:Book)=store.update{lib->lib.copy(books=lib.books.map{
+        if(it.id==b.id)it.copy(trashed=!it.trashed) else it
+    })}
     fun delete(b:Book)=store.update{lib->lib.copy(books=lib.books.filterNot{it.id==b.id})}
     fun folder(name:String)=store.update{it.copy(folders=it.folders+Folder(name.trim()))}
 }

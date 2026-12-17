@@ -39,7 +39,8 @@ fun Element.style(c:Int=color,weight:Float=width,opacity:Int=alpha):Element=when
 @Serializable data class Book(
     val name:String,val folder:String?=null,val cover:Int=0,val format:Int=0,val landscape:Boolean=false,
     val pages:List<Page> = listOf(Page()),val favorite:Boolean=false,val id:String=uid(),
-    val created:Long=System.currentTimeMillis(),val changed:Long=created
+    val created:Long=System.currentTimeMillis(),val changed:Long=created,
+    val lastPage:String?=null,val opened:Long=0,val trashed:Boolean=false
 ){
     init { require(valid(name) && pages.isNotEmpty()) }
     val width get()=if(landscape) longSide else shortSide
@@ -48,7 +49,7 @@ fun Element.style(c:Int=color,weight:Float=width,opacity:Int=alpha):Element=when
     private val longSide get()=when(format){1->840f;2->1118f;else->1188f}
     fun duplicate():Book {
         val now=System.currentTimeMillis()
-        return copy(id=uid(),name=name.take(96)+" (2)",pages=pages.map(Page::duplicate),created=now,changed=now)
+        return copy(id=uid(),name=name.take(96)+" (2)",pages=pages.map(Page::duplicate),created=now,changed=now,lastPage=null,opened=0,trashed=false)
     }
 }
 val palette=listOf(0xff191d26,0xff747982,0xff155aed,0xffd43547,0xff148454,0xffffcf29,0xff7846c9).map{it.toInt()}
@@ -56,11 +57,14 @@ val palette=listOf(0xff191d26,0xff747982,0xff155aed,0xffd43547,0xff148454,0xffff
     val theme:Int=0,val finger:Boolean=false,val pressure:Boolean=true,val paper:Int=0,
     val tool:Tool=Tool.Ball,val color:Int=palette.first(),val highlight:Int=palette[5],
     val widths:List<Float> = listOf(2.4f,4f,2f,22f,32f),val recent:List<Int> = emptyList(),
-    val list:Boolean=false,val byName:Boolean=false,val mode:Mode=Mode.Ink,val smart:Boolean=true,val shape:Kind=Kind.Rectangle
+    val list:Boolean=false,val byName:Boolean=false,val mode:Mode=Mode.Ink,val smart:Boolean=true,val shape:Kind=Kind.Rectangle,
+    val pen:Int?=null,val pencil:Int?=null,val opacity:List<Int> = listOf(255,255,150,82,255),
+    val defaultTool:Tool?=null,val dockTop:Boolean=false,val favorites:List<Int> = emptyList()
 ){
     val width get()=widths[tool.ordinal]
-    val current get()=if(tool==Tool.Marker) highlight else color
-    fun paint(c:Int)=copy(color=if(tool==Tool.Marker) color else c,highlight=if(tool==Tool.Marker)c else highlight,
+    val current get()=when(tool){Tool.Marker->highlight;Tool.Pen->pen?:color;Tool.Pencil->pencil?:color;else->color}
+    fun paint(c:Int)=copy(color=if(tool==Tool.Ball)c else color,
+        pen=if(tool==Tool.Pen)c else pen?:color,pencil=if(tool==Tool.Pencil)c else pencil?:color,highlight=if(tool==Tool.Marker)c else highlight,
         recent=(listOf(c)+recent).distinct().take(6))
     fun resize(w:Float)=copy(widths=widths.mapIndexed{i,v->if(i==tool.ordinal)w else v})
 }
