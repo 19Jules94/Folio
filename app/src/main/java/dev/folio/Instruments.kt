@@ -68,12 +68,12 @@ private val bands=listOf("M11 23H21V29H11Z","M10 30H22V37H10Z","M11 29H21V36H11Z
 @Composable fun Rule()=VerticalDivider(Modifier.height(24.dp).padding(horizontal=5.dp),color=colors.outlineVariant)
 
 
-val shapeNames=listOf(R.string.segment,R.string.rectangle,R.string.square,R.string.circle,R.string.ellipse,R.string.triangle)
+val shapeNames=listOf(R.string.segment,R.string.rectangle,R.string.square,R.string.circle,R.string.ellipse,R.string.triangle,R.string.arrow,R.string.diamond,R.string.rounded,R.string.hexagon)
 
 @Composable fun ShapePalette(p:Prefs,save:(Prefs)->Unit,close:()->Unit){
-    Popover(close,308.dp){
+    Popover(close,398.dp){
         Text(s(R.string.shapes),Modifier.padding(8.dp),style=toolbarLabel)
-        Kind.entries.chunked(3).forEach{group->
+        Kind.entries.chunked(5).forEach{group->
             Row{
                 for(k in group){
                     val active=p.mode==Mode.Shapes&&p.shape==k
@@ -93,7 +93,16 @@ val shapeNames=listOf(R.string.segment,R.string.rectangle,R.string.square,R.stri
         val ink=if(p.tool==Tool.Eraser)p.copy(tool=Tool.Ball) else p
         val inks=(listOf(ink.current)+ink.favorites+palette).distinct().take(5)
         Swatches(inks.map{Color(it)},0){save(ink.paint(inks[it]))}
-        Slider(ink.width,{save(ink.resize(it))},valueRange=.6f..if(ink.tool==Tool.Marker)60f else 12f)
+        Row(verticalAlignment=Alignment.CenterVertically){
+            Text(s(R.string.fill),Modifier.padding(6.dp),style=meta)
+            val fills=listOf(0xffc7dae7,0xffcce5d8,0xfff5dfb1,0xffebc3b9,0xffd9cfeb).map{it.toInt()}
+            Row(Modifier.horizontalScroll(rememberScrollState())){
+                Action(Glyph.Close,R.string.nofill,p.shapeFill==null){save(p.copy(shapeFill=null))}
+                Swatches(fills.map{Color(it)},fills.indexOf(p.shapeFill)){save(p.copy(shapeFill=fills[it]))}
+            }
+        }
+        Text(s(R.string.width),style=meta)
+        FolioSlider(ink.width,{save(ink.resize(it))},valueRange=.6f..if(ink.tool==Tool.Marker)60f else 12f)
     }
 }
 
@@ -149,4 +158,3 @@ class ZoomControl {var view:InkView?=null}
         Action(Glyph.Fit,R.string.fit_page){control.view?.fitPage()}
     }
 }
-

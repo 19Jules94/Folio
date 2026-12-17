@@ -106,7 +106,8 @@ class InkView(context:Context):View(context){
     private var pending:Job?=null
     private var generation=0L
     private fun previewFigure(figure:Figure?){
-        candidate=figure?.copy(color=brush.current,width=brush.width,alpha=opacity)
+        candidate=figure?.copy(color=brush.current,width=brush.width,alpha=opacity,
+            fill=if(brush.mode==Mode.Shapes&&figure.kind.closed)brush.shapeFill else null)
         preview=candidate?.render()
         if(brush.mode==Mode.Ink)detected(candidate?.kind)
         invalidate()
@@ -184,11 +185,16 @@ class InkView(context:Context):View(context){
         position(s,width/2f-transform.x(width/2f)*s,height/2f-transform.y(height/2f)*s)
     }
     private fun fitScale()=max(.05f,(width-2*margin)/w)
-    private fun fitWidth(){position(fitScale(),margin,margin)}
+    private fun fitWidth(){
+        val scale=fitScale()
+        position(scale,margin,max(margin,(height-h*scale)/2))
+    }
     private fun position(s:Float,x:Float,y:Float){
         fun clamp(v:Float,extent:Float,limit:Int)=if(extent+2*margin<=limit)(limit-extent)/2 else v.coerceIn(limit-extent-margin,margin)
-        val vertical=if(h*s+2*margin<=height)clamp(y,h*s,height)
-            else y.coerceIn(height-h*s-margin*6,margin*6)
+        // Keep both paper edges reachable behind the floating Dock and zoom bar.
+        val clearance=margin*10
+        val middle=(height-h*s)/2
+        val vertical=y.coerceIn(min(middle,height-h*s-clearance),max(middle,clearance))
         transform=Transform(s,clamp(x,w*s,width),vertical)
         refreshHandles()
         zoomChanged((100*s/fitScale()).roundToInt())
@@ -315,7 +321,7 @@ class InkView(context:Context):View(context){
                     return true
                 }
                 if(brush.mode==Mode.Shapes){
-                    candidate?.takeIf{it.w>3f && (it.kind==Kind.Segment||it.h>3f)}?.let{commit(it,emptySet(),null)}
+                    candidate?.takeIf{it.w>3f && (!it.kind.closed||it.h>3f)}?.let{commit(it,emptySet(),null)}
                     cancelStroke(); fingers=0
                     return true
                 }
@@ -334,8 +340,3 @@ class InkView(context:Context):View(context){
         return true
     }
 }
-
-
-
-
-

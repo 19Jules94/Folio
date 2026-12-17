@@ -19,7 +19,8 @@ fun valid(name:String) = name.trim().length in 1..100
 data class Line(val tool:Tool,override val color:Int,override val width:Float,override val alpha:Int,
                 val points:List<Sample>,override val id:String=uid()):Element
 
-@Serializable enum class Kind { Segment, Rectangle, Square, Circle, Ellipse, Triangle }
+@Serializable enum class Kind { Segment, Rectangle, Square, Circle, Ellipse, Triangle, Arrow, Diamond, Rounded, Hexagon }
+val Kind.closed get()=this!=Kind.Segment&&this!=Kind.Arrow
 @Serializable @kotlinx.serialization.SerialName("shape")
 data class Figure(val kind:Kind,val center:Sample,val w:Float,val h:Float,val angle:Float=0f,
     override val color:Int=palette.first(),override val width:Float=2.4f,override val alpha:Int=255,
@@ -59,7 +60,7 @@ val palette=listOf(0xff191d26,0xff747982,0xff155aed,0xffd43547,0xff148454,0xffff
     val widths:List<Float> = listOf(2.4f,4f,2f,22f,32f),val recent:List<Int> = emptyList(),
     val list:Boolean=false,val byName:Boolean=false,val mode:Mode=Mode.Ink,val smart:Boolean=true,val shape:Kind=Kind.Rectangle,
     val pen:Int?=null,val pencil:Int?=null,val opacity:List<Int> = listOf(255,255,150,82,255),
-    val defaultTool:Tool?=null,val dockTop:Boolean=false,val favorites:List<Int> = emptyList()
+    val shapeFill:Int?=null,val defaultTool:Tool?=null,val dockTop:Boolean=false,val favorites:List<Int> = emptyList()
 ){
     val width get()=widths[tool.ordinal]
     val current get()=when(tool){Tool.Marker->highlight;Tool.Pen->pen?:color;Tool.Pencil->pencil?:color;else->color}
@@ -99,4 +100,3 @@ fun Line.hit(a:Sample,b:Sample,radius:Float):Boolean{
     }
     return false
 }
-

@@ -23,7 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.viewinterop.AndroidView
 
-val shapeIcons=listOf(Glyph.Segment,Glyph.Rectangle,Glyph.Square,Glyph.Circle,Glyph.Ellipse,Glyph.Triangle)
+val shapeIcons=listOf(Glyph.Segment,Glyph.Rectangle,Glyph.Square,Glyph.Circle,Glyph.Ellipse,Glyph.Triangle,Glyph.Arrow,Glyph.Diamond,Glyph.Rounded,Glyph.Hexagon)
 val tools=listOf(Glyph.Ball,Glyph.Pen,Glyph.Pencil,Glyph.Marker,Glyph.Erase)
 val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,R.string.eraser)
 
@@ -44,7 +44,7 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
     Box(Modifier.fillMaxWidth().height(68.dp).background(Color.White,round),Alignment.Center){
         Box(Modifier.fillMaxWidth(.7f).height(p.width.dp).background(if(p.tool==Tool.Eraser)Color.LightGray else Color(p.current),CircleShape))
     }
-    Slider(p.width,{save(p.resize(it))},valueRange=.6f..max,colors=SliderDefaults.colors(inactiveTrackColor=colors.outlineVariant))
+    FolioSlider(p.width,{save(p.resize(it))},valueRange=.6f..max)
 }
 @Composable fun Editor(b:Book,p:Prefs,vm:Desk,back:()->Unit){
     var index by rememberSaveable(b.id){mutableIntStateOf(b.pages.indexOfFirst{it.id==b.lastPage}.coerceAtLeast(0))}
@@ -209,7 +209,7 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
                     }
                     Action(Glyph.Pen,R.string.stroke){dialog=R.string.stroke}
                     Action(Glyph.Settings,R.string.style){dialog=R.string.style}
-                    if(page.lines.any{it.id in ids&&it is Figure&&it.kind!=Kind.Segment})
+                    if(page.lines.any{it.id in ids&&it is Figure&&it.kind.closed})
                         Action(Glyph.Bucket,R.string.fill){dialog=R.string.fill}
                     Action(Glyph.Copy,R.string.copy){
                         val copies=page.lines.filter{it.id in ids}.map{Motion(Sample(0f,0f),20f,20f).apply(it.cloneElement())}
@@ -232,9 +232,9 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
                 Box(Modifier.fillMaxWidth(.7f).height(weight.coerceAtMost(40f).dp)
                     .background(Color(first.color).copy(alpha=alpha/255f),CircleShape))
             }
-            Slider(weight,{weight=it},valueRange=.5f..maxOf(32f,first.width))
+            FolioSlider(weight,{weight=it},valueRange=.5f..maxOf(32f,first.width))
             Text(s(R.string.opacity)+"   "+(alpha/2.55f).toInt()+"%",style=label)
-            Slider(alpha,{alpha=it},valueRange=10f..255f)
+            FolioSlider(alpha,{alpha=it},valueRange=10f..255f)
             Pill(s(R.string.save),true){
                 revise{list->list.map{if(it.id in ids)it.style(weight=if(weight==first.width)it.width else weight,
                     opacity=if(alpha==first.alpha.toFloat())it.alpha else alpha.toInt()) else it}}
@@ -243,12 +243,12 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
         }
         R.string.fill->Popover(::close,330.dp){
             fun fill(c:Int?){
-                revise{list->list.map{if(it.id in ids&&it is Figure&&it.kind!=Kind.Segment)it.copy(fill=c) else it}}
+                revise{list->list.map{if(it.id in ids&&it is Figure&&it.kind.closed)it.copy(fill=c) else it}}
                 close()
             }
             Pill(s(R.string.nofill)){fill(null)}
             val soft=listOf(0xffc7dae7,0xffcce5d8,0xfff5dfb1,0xffebc3b9,0xffd9cfeb).map{it.toInt()}
-            val fillColor=page.lines.filterIsInstance<Figure>().first{it.id in ids&&it.kind!=Kind.Segment}.fill
+            val fillColor=page.lines.filterIsInstance<Figure>().first{it.id in ids&&it.kind.closed}.fill
             Swatches(soft.map{Color(it)},soft.indexOf(fillColor)){fill(soft[it])}
             ColorPicker(p.copy(tool=Tool.Ball,color=fillColor?:p.color)){fill(it.color)}
         }
@@ -276,9 +276,3 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
 }
 @androidx.compose.ui.tooling.preview.Preview(widthDp=600)
 @Composable fun ToolbarPreview()=Theme(false){Toolbar(Prefs(),{},{})}
-
-
-
-
-
-

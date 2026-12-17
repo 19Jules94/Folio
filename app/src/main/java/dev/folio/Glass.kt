@@ -75,3 +75,23 @@ private class AnchorPosition(val gap:Int):PopupPositionProvider{
         }
     }
 }
+
+@Composable fun FolioSlider(
+    value:Float,onValueChange:(Float)->Unit,modifier:Modifier=Modifier,
+    valueRange:ClosedFloatingPointRange<Float>,darkSurface:Boolean=false
+){
+    val active=if(darkSurface)Color(0xff84baff) else colors.primary
+    val rest=if(darkSurface)Color(0xff56565d) else colors.outline
+    val fraction=((value-valueRange.start)/(valueRange.endInclusive-valueRange.start)).coerceIn(0f,1f)
+    val slider=remember(valueRange){SliderState(fraction)}
+    SideEffect{slider.value=fraction}
+    Slider(slider,{onValueChange(valueRange.start+it*(valueRange.endInclusive-valueRange.start))},modifier,
+        thumb={
+            Box(Modifier.size(22.dp).shadow(3.dp,CircleShape).background(Color.White)
+                .border(1.dp,Color.Black.copy(.1f),CircleShape))
+        },track={
+            Box(Modifier.fillMaxWidth().height(5.dp).background(rest,CircleShape)){
+                Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(active,CircleShape))
+            }
+        })
+}

@@ -8,7 +8,7 @@ fun manual(kind:Kind,a:Sample,b:Sample):Figure{
     val dx=b.x-a.x
     val dy=b.y-a.y
     val center=Sample(a.x+dx/2,a.y+dy/2)
-    if(kind==Kind.Segment)return Figure(kind,center,a.distance(b),0f,a.angleTo(b))
+    if(!kind.closed)return Figure(kind,center,a.distance(b),0f,a.angleTo(b))
     if(kind==Kind.Square||kind==Kind.Circle){
         val size=max(abs(dx),abs(dy))
         return Figure(kind,Sample(a.x+if(dx<0)-size/2 else size/2,a.y+if(dy<0)-size/2 else size/2),size,size)

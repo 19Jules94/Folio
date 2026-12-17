@@ -103,7 +103,7 @@ private val found=listOf(R.string.found_line,R.string.found_rectangle,R.string.f
         Row(verticalAlignment=Alignment.CenterVertically){
             IconLine(tools[p.tool.ordinal])
             Text(s(toolNames[p.tool.ordinal]),Modifier.weight(1f).padding(start=12.dp),style=toolbarLabel)
-            Text(String.format(java.util.Locale.getDefault(),"%.1f",p.width),style=label)
+            Text(String.format(androidx.compose.ui.platform.LocalConfiguration.current.locales[0],"%.1f",p.width),style=label)
             Action(Glyph.Close,R.string.close,click=close)
         }
         if(!erasing){
@@ -121,15 +121,15 @@ private val found=listOf(R.string.found_line,R.string.found_rectangle,R.string.f
                     Box(Modifier.width(27.dp).height((ratio*12).dp).background(Color.White,CircleShape))
                 }
             }
-            Slider(p.width,{save(p.resize(it))},Modifier.weight(1f),valueRange=.6f..max,
-                colors=SliderDefaults.colors(activeTrackColor=Color.White,thumbColor=Color.White,inactiveTrackColor=Color.Gray))
+            FolioSlider(p.width,{save(p.resize(it))},Modifier.weight(1f),valueRange=.6f..max,
+                darkSurface=true)
         }
         if(!erasing){
             val alpha=p.opacity[p.tool.ordinal]
             Row(verticalAlignment=Alignment.CenterVertically){
                 Text(s(R.string.opacity)+"  "+(alpha*100/255)+"%",style=meta)
-                Slider(alpha.toFloat(),{value->save(p.copy(opacity=p.opacity.mapIndexed{i,a->if(i==p.tool.ordinal)value.toInt() else a}))},
-                    Modifier.weight(1f).padding(start=12.dp),valueRange=10f..255f)
+                FolioSlider(alpha.toFloat(),{value->save(p.copy(opacity=p.opacity.mapIndexed{i,a->if(i==p.tool.ordinal)value.toInt() else a}))},
+                    Modifier.weight(1f).padding(start=12.dp),valueRange=10f..255f,darkSurface=true)
             }
         }
     }

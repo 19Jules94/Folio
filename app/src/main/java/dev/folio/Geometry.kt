@@ -28,6 +28,25 @@ fun Element.outline():List<Sample>{
     val b=h/2
     val vertices=when(kind){
         Kind.Segment->listOf(Sample(x-a,y),Sample(x+a,y))
+        Kind.Arrow->{
+            val tip=Sample(x+a,y)
+            val head=minOf(w*.28f,maxOf(w*.12f,width*4))
+            listOf(Sample(x-a,y),tip,Sample(x+a-head,y-head*.65f),tip,Sample(x+a-head,y+head*.65f))
+        }
+        Kind.Diamond->listOf(Sample(x,y-b),Sample(x+a,y),Sample(x,y+b),Sample(x-a,y))
+        Kind.Hexagon->List(6){i->
+            val t=(PI*i/3).toFloat()
+            Sample(x+a*cos(t),y+b*sin(t)/.8660254f)
+        }
+        Kind.Rounded->{
+            val radius=min(a,b)*.32f
+            List(36){i->
+                val angle=(PI/2*(i/9+(i%9)/8f)).toFloat()
+                val cx=x+(if(i/9==0||i/9==3)a-radius else radius-a)
+                val cy=y+(if(i/9<2)b-radius else radius-b)
+                Sample(cx+radius*cos(angle),cy+radius*sin(angle))
+            }
+        }
         Kind.Rectangle,Kind.Square->Bounds(x-a,y-b,x+a,y+b).corners()
         Kind.Triangle->listOf(Sample(x-a+w*apex,y-b),Sample(x+a,y+b),Sample(x-a,y+b))
         Kind.Circle,Kind.Ellipse->List(96){i->
@@ -35,7 +54,7 @@ fun Element.outline():List<Sample>{
             Sample(x+a*cos(t),y+b*sin(t))
         }
     }.map{it.rotate(center,angle)}
-    return if(kind==Kind.Segment)vertices else vertices+vertices.first()
+    return if(!kind.closed)vertices else vertices+vertices.first()
 }
 fun Figure.degrees()=Math.toDegrees(angle.toDouble()).toFloat()
 

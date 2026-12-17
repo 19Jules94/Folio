@@ -8,7 +8,6 @@
     <string name="sort">Sort by</string>
     <string name="date">Last modified</string>
     <string name="name">Name</string>
-    <string name="view">Change view</string>
     <string name="create">New notebook</string>
     <string name="folder">New folder</string>
     <string name="root">No folder</string>
@@ -22,7 +21,6 @@
     <string name="star">Add to favorites</string>
     <string name="unstar">Remove from favorites</string>
     <string name="empty">A space for your thoughts.</string>
-    <string name="none">No notebooks here</string>
     <string name="cover">Cover</string>
     <string name="format">Page size</string>
     <string name="portrait">Portrait</string>
@@ -59,7 +57,6 @@
     <string name="menu">Sidebar</string>
     <string name="error">Could not save. Retrying…</string>
     <string name="loaderror">Cannot open library</string>
-    <string name="defaults">Default pen</string>
     <string name="start">Create</string>
     <string name="ink">Writing area</string>
     <string name="custom">Custom color</string>
@@ -123,9 +120,11 @@
     <string name="about">About Folio</string>
     <string name="new_label">New</string>
     <string name="fit_page">Fit page</string>
-    <string name="open">Open</string>
     <string name="retry">Retry</string>
     <string name="close">Close</string>
-    <string name="detected">Detected shape</string>
     <string name="details">Tool settings</string>
+    <string name="arrow">Arrow</string>
+    <string name="diamond">Diamond</string>
+    <string name="rounded">Rounded</string>
+    <string name="hexagon">Hexagon</string>
 </resources>

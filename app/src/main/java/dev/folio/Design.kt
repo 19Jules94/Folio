@@ -72,6 +72,9 @@ enum class Glyph(val path:String){
     Focus("M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14"),
     Trash("M4 6H20M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17"),
     Copy("M8 8H20V21H8ZM4 16V4H15"), Bucket("M4 13L13 4L21 12L12 21ZM6 3L13 10M19 19L20 21"),
+    Arrow("M4 20L20 4H11M20 4V13"), Diamond("M12 2L22 12L12 22L2 12Z"),
+    Rounded("M7 5H17Q22 5 22 10V14Q22 19 17 19H7Q2 19 2 14V10Q2 5 7 5Z"),
+    Hexagon("M2 12L7 3H17L22 12L17 21H7Z"),
     Segment("M4 20L20 4"), Rectangle("M2 5H22V19H2Z"), Square("M4 4H20V20H4Z"),
     Circle("M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12Z"), Ellipse("M22 12A10 7 0 1 1 2 12A10 7 0 1 1 22 12Z"),
     Triangle("M12 3L22 20H2Z"),
@@ -147,8 +150,3 @@ enum class Glyph(val path:String){
 }
 @androidx.compose.ui.tooling.preview.Preview
 @Composable fun ComponentsPreview()=Theme(false){Row {Action(Glyph.Pen,R.string.pen,true){};Pill(s(R.string.create),true){}}}
-
-
-
-
-

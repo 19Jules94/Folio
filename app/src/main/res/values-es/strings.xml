@@ -8,7 +8,6 @@
     <string name="sort">Ordenar por</string>
     <string name="date">Última modificación</string>
     <string name="name">Nombre</string>
-    <string name="view">Cambiar vista</string>
     <string name="create">Nuevo cuaderno</string>
     <string name="folder">Nueva carpeta</string>
     <string name="root">Sin carpeta</string>
@@ -22,7 +21,6 @@
     <string name="star">Añadir a favoritos</string>
     <string name="unstar">Quitar de favoritos</string>
     <string name="empty">Un espacio para tus ideas.</string>
-    <string name="none">No hay cuadernos aquí</string>
     <string name="cover">Portada</string>
     <string name="format">Formato de página</string>
     <string name="portrait">Vertical</string>
@@ -59,7 +57,6 @@
     <string name="menu">Barra lateral</string>
     <string name="error">Error al guardar. Reintentando…</string>
     <string name="loaderror">No se pudo abrir la biblioteca</string>
-    <string name="defaults">Bolígrafo predeterminado</string>
     <string name="start">Crear</string>
     <string name="ink">Área de escritura</string>
     <string name="custom">Color personalizado</string>
@@ -123,9 +120,11 @@
     <string name="about">Acerca de Folio</string>
     <string name="new_label">Nuevo</string>
     <string name="fit_page">Ajustar página</string>
-    <string name="open">Abrir</string>
     <string name="retry">Reintentar</string>
     <string name="close">Cerrar</string>
-    <string name="detected">Forma detectada</string>
     <string name="details">Propiedades del instrumento</string>
+    <string name="arrow">Flecha</string>
+    <string name="diamond">Rombo</string>
+    <string name="rounded">Redondeado</string>
+    <string name="hexagon">Hexágono</string>
 </resources>
