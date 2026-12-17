@@ -34,6 +34,28 @@ class FlowTest{
             inst.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)
         }
     }
+    @Test fun workspace(){
+        val store=Store.get(inst.targetContext)
+        ui.waitUntil(15000){store.state.value!=null}
+        val book=Book("Estudio",pages=listOf(Page(3),Page(4),Page(1)),favorite=true)
+        val items=listOf(book.copy(lastPage=book.pages[1].id,opened=1L),
+            Book("Botánica",cover=1),Book("Historia",cover=2),Book("Ideas",cover=5))
+        ui.runOnIdle{store.update{Library(items,listOf(Folder("Studio"),Folder("Universidad"),Folder("Proyectos")))}}
+        text(R.string.resume).assertExists()
+        capture("workspace")
+        ui.onAllNodesWithContentDescription(inst.targetContext.getString(R.string.more)).onFirst().performClick()
+        capture("menu")
+        text(R.string.remove).performClick()
+        text(R.string.trash).performClick()
+        button(R.string.more).performClick()
+        text(R.string.restore).performClick()
+        text(R.string.workspace).performClick()
+        ui.onNodeWithText(inst.targetContext.getString(R.string.page)+" 2 / 3").performClick()
+        ui.onNodeWithText("2 / 3").assertExists()
+        button(R.string.back).performClick()
+        assertTrue(store.state.value!!.books.first().favorite)
+        assertFalse(store.state.value!!.books.first().trashed)
+    }
     @Test fun notebook(){
         ui.waitUntil(20000){ui.onAllNodesWithText(inst.targetContext.getString(R.string.books)).fetchSemanticsNodes().isNotEmpty()}
         capture("empty")
@@ -42,7 +64,7 @@ class FlowTest{
         text(R.string.save).performClick()
         text(R.string.root).assertDoesNotExist()
         ui.onNodeWithText("Studio").performClick()
-        ui.onNodeWithText("+  "+inst.targetContext.getString(R.string.create)).performClick()
+        ui.onNodeWithText("+  "+inst.targetContext.getString(R.string.new_label)).performClick()
         button(R.string.name).performTextInput("Field notes")
         ui.onNodeWithContentDescription(inst.targetContext.getString(R.string.color)+" 2").performScrollTo().performClick()
         text(R.string.dots).performScrollTo().performClick()
@@ -275,6 +297,7 @@ class FlowTest{
         Unit
     }
 }
+
 
 
 

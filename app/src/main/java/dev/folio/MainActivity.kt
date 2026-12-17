@@ -37,13 +37,17 @@ class MainActivity : androidx.activity.ComponentActivity(){
                     lib?.let{data->
                         if(settings) Settings(data.prefs,vm::preferences){settings=false}
                         else if(b!=null) Editor(b,data.prefs,vm){id=null}
-                        else LibraryScreen(data,vm,{id=it},{settings=true})
+                        else LibraryScreen(data,vm,{key->
+                            data.prefs.defaultTool?.let{vm.preferences(data.prefs.copy(tool=it,mode=Mode.Ink))}
+                            id=key
+                        },{settings=true})
                     }
                 }
             }
         }
     }
 }
+
 
 
 
