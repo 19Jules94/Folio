@@ -24,14 +24,14 @@ import androidx.compose.ui.geometry.Offset
 import java.text.DateFormat
 
 val covers=listOf(0xff506e89,0xff658273,0xffb59469,0xffb56550,0xff414650,0xff82749f).map{Color(it)}
-val papers=listOf(R.string.white,R.string.cream,R.string.ruled,R.string.grid,R.string.dots)
+val papers=listOf(R.string.white,R.string.cream,R.string.ruled,R.string.grid,R.string.dots,R.string.cornell,R.string.diagram,R.string.millimeter)
 @Composable fun PaperChoices(index:Int,onPick:(Int)->Unit){
     FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
         papers.forEachIndexed{i,id->
             val sample=remember(i){Book("F",pages=listOf(Page(i)))}
             Column(Modifier.width(90.dp).clip(round).background(if(index==i)colors.primaryContainer else Color.Transparent)
                 .selectableRow(index==i){onPick(i)}.padding(vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                PreviewPage(sample,sample.pages.first(),Modifier.width(48.dp))
+                PreviewPage(sample,sample.pages.first(),Modifier.width(48.dp),true)
                 Text(s(id),Modifier.padding(top=6.dp),style=meta,color=if(index==i)colors.primary else colors.onSurface,
                     fontWeight=if(index==i)FontWeight.Bold else FontWeight.Normal)
             }
@@ -43,7 +43,7 @@ val papers=listOf(R.string.white,R.string.cream,R.string.ruled,R.string.grid,R.s
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(round)
         .background(if(chosen)colors.primary.copy(.12f) else Color.Transparent)
         .selectableRow(chosen,click).padding(horizontal=14.dp),Arrangement.spacedBy(gap),Alignment.CenterVertically){
-        IconLine(g,if(chosen)colors.primary else if(g==Glyph.Folder)covers[Math.floorMod(text.hashCode(),covers.size)] else colors.onSurface)
+        IconLine(g,if(chosen)colors.primary else if(g==Glyph.Folder)lerp(covers[Math.floorMod(text.hashCode(),covers.size)],colors.onSurface,.3f) else colors.onSurface)
         Text(text,style=if(chosen) heading.copy(fontSize=15.sp) else label,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
@@ -189,7 +189,7 @@ fun Modifier.selectableRow(chosen:Boolean,click:()->Unit)=semantics{selected=cho
     var paper by rememberSaveable{mutableIntStateOf(lib.prefs.paper)}
     val b=Book(if(valid(name))name.trim() else "Folio",folder,cover,format,landscape,listOf(Page(paper)))
     androidx.compose.ui.window.Dialog(close,properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)){
-        BoxWithConstraints(Modifier.imePadding().padding(16.dp).widthIn(max=816.dp).fillMaxWidth().glass()){
+        BoxWithConstraints(Modifier.imePadding().padding(16.dp).widthIn(max=816.dp).fillMaxWidth().glass().background(colors.surface)){
             val wide=maxWidth>=724.dp
             val focus=androidx.compose.ui.platform.LocalFocusManager.current
             Row{
@@ -251,5 +251,6 @@ fun Modifier.selectableRow(chosen:Boolean,click:()->Unit)=semantics{selected=cho
 }
 @Preview(widthDp=1040,heightDp=740)
 @Composable fun CreatePreview()=Theme(false){Create(Library(),null,{},{})}
+
 
 

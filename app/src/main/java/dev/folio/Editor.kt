@@ -53,7 +53,7 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
     val history=remember(page.id){History()}
     var panel by rememberSaveable{mutableStateOf(false)}
     var focus by rememberSaveable{mutableStateOf(false)}
-    var dialog by rememberSaveable{mutableIntStateOf(0)}
+    var dialog by remember{mutableIntStateOf(0)}
     var ids by remember(page.id){mutableStateOf(emptySet<String>())}
     var fit by remember{mutableIntStateOf(0)}
     fun close(){dialog=0}
@@ -76,7 +76,8 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
     var miss by remember(page.id){mutableStateOf(false)}
     val scope=rememberCoroutineScope()
     LaunchedEffect(miss){if(miss){delay(1400);miss=false}}
-    LaunchedEffect(page.id){vm.visit(b.id,page.id)}
+    val inspecting=androidx.compose.ui.platform.LocalInspectionMode.current
+    LaunchedEffect(page.id){if(!inspecting)vm.visit(b.id,page.id)}
     val notice=saveNotice(vm.store)
     val state=islandState(failed,detected,dialog==R.string.width,miss,ids.isNotEmpty(),notice)
     val selected=remember(page,ids){page.lines.filter{it.id in ids}}
@@ -88,13 +89,14 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.surfaceContainer)){
         val narrow=maxWidth<700.dp
         val wide=maxWidth>=1040.dp
-        val islandBelow=!wide && state!=IslandState.Hidden
+        val titleInset=if(wide&&state!=IslandState.Hidden)(maxWidth*.5f-72.dp) else 0.dp
+        val islandBelow=(!wide||maxWidth<1110.dp&&state==IslandState.Selection) && state!=IslandState.Hidden
         Column(Modifier.fillMaxSize()){
             if(!focus)Row(Modifier.fillMaxWidth().padding(10.dp,6.dp).background(colors.surface.copy(.92f),cardShape)
                 .padding(horizontal=6.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
                 Action(Glyph.Back,R.string.back,click=back)
                 if(wide){Brand(true);Spacer(Modifier.width(14.dp));Rule()}
-                Text(b.name,Modifier.weight(1f).padding(horizontal=8.dp),style=heading,maxLines=1,overflow=TextOverflow.Ellipsis)
+                Text(b.name,Modifier.weight(1f).padding(horizontal=8.dp).padding(end=titleInset),style=heading,maxLines=1,overflow=TextOverflow.Ellipsis)
                 if(!narrow)Text("${at+1} / ${b.pages.size}",Modifier.border(1.dp,colors.outline,smallShape).padding(14.dp,6.dp),style=toolbarLabel)
                 else Text("${at+1} / ${b.pages.size}",style=meta)
                 Action(Glyph.Panel,R.string.pages,panel){panel=!panel}
@@ -274,6 +276,8 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
 }
 @androidx.compose.ui.tooling.preview.Preview(widthDp=600)
 @Composable fun ToolbarPreview()=Theme(false){Toolbar(Prefs(),{},{})}
+
+
 
 
 
