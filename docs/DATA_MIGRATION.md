@@ -1,4 +1,8 @@
-# Actualización local desde 0.1.0
+# Actualización local a 0.2.1
+
+Se mantiene Room 1 y el formato de página 2. readIndex conserva campos antiguos mediante los valores por defecto de Kotlin Serialization. Si falta historial de visitas, no se propone reanudar hasta abrir un documento. Un UUID de última página inexistente se descarta. Los nuevos colores de pluma y lápiz heredan el color anterior hasta personalizarlos. La papelera es una marca del índice y conserva los bloques hasta confirmar el borrado definitivo. Las plantillas 5–7 y las cuatro clases nuevas requieren 0.2.1 para su lectura correcta. No retroceder de versión.
+
+## Actualización local desde 0.1.0
 
 El esquema SQLite de Room sigue en versión 1. Se conserva la tabla Block(key, part, bytes) en folio.db y su partición de 256 KiB. No se recrean tablas. La revisión de página evoluciona con independencia de Room.
 

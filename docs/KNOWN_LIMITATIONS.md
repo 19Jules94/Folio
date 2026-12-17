@@ -1,3 +1,12 @@
+# Límites de 0.2.1
+
+- Pendiente reproducir la pausa con lápiz y dedo en Xiaomi Pad 6. El reconocimiento local admite un trazo y seis categorías. Letras geométricas e irregularidades pueden dar falsos positivos o negativos. Flecha, rombo, rectángulo redondeado y hexágono son de inserción manual.
+- La Island muestra el tipo detectado y la instrucción. La previsualización se dibuja en el papel. Glass usa capas translúcidas, bordes y sombras sin desenfoque continuo.
+- Pendientes rendimiento con páginas densas, rechazo de palma, escritura prolongada, pantalla dividida, TalkBack y escalas grandes. Los cierres del emulador se detallan en BUILD_LOG.md.
+- La papelera es local. Borrar definitivamente elimina el contenido. Refine y servicios remotos quedan fuera de esta versión.
+
+## Histórico
+
 # Límites de 0.2.0
 
 - La validación en el AVD usa entrada táctil sintética. No se conectó la Xiaomi para validar esta versión. Los datos de rendimiento del emulador son desfavorables y no permiten afirmar una tasa de fotogramas en hardware real.

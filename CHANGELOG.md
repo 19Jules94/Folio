@@ -1,5 +1,12 @@
 # Historial
 
+## 0.2.1 · Design & Experience · 2026-12-17
+
+- Workspace con última página, papelera recuperable, portadas y selector de documentos.
+- Folio Island, Dock móvil entre dos posiciones y superficies Glass con menús anclados.
+- Detección de pausa más tolerante, conversión manual reversible y cuatro figuras manuales adicionales.
+- Ajustes agrupados, estilos independientes, colores favoritos y tres plantillas nuevas.
+
 ## 0.2.0 · Smart Ink · 2026-12-17
 
 - Páginas con tinta y figuras editables. Migración progresiva al editar documentos antiguos.
@@ -11,4 +18,3 @@
 ## 0.1.0 · 2026-12-17
 
 Primera versión debug. Biblioteca local, carpetas, portadas, cinco plantillas, trazos vectoriales, cinco herramientas, historial por sesión de página, miniaturas, preferencias y temas. Interfaz en español e inglés.
-

@@ -1,3 +1,15 @@
+# Folio 0.2.1 · 17 diciembre 2026
+
+La línea base 0.2.0 pasó assembleDebug y test con --rerun-tasks (32 pruebas). Sin cambios de dependencias. Se corrigieron errores de lint de localización e indentación. Verificación final con `gradlew.bat assembleDebug assembleDebugAndroidTest test lint` correcta. 40 pruebas JVM y 7 instrumentadas correctas. Lint con cero errores y ocho avisos (cuatro de versiones, copia de seguridad, calificador de recursos y dos sugerencias de Canvas).
+
+- APK debug en `app/build/outputs/apk/debug/app-debug.apk` de 14 490 506 bytes. aapt confirmó dev.folio 0.2.1 (3).
+- SHA-256 del APK `EB9A258A253447D62194EA2FDC108A42C55B5EFB8EFEE75586C28E2FF57F820C`.
+- apksigner verificó firma v2 y el mismo certificado que en 0.2.0, SHA-256 `e3b9155ad6b0e39c4406b8bb5468b8bf9c8fba0b72c44c101551acd1f66b15d6`.
+
+El emulador con SwiftShader terminó inesperadamente dos veces durante las pruebas. Tras reiniciar, pm path no devolvía ruta y se reinstaló con install -r. Sin desinstalar ni borrar datos. Con gráficos host y Vulkan desactivado se completó la suite. Causa sin aislar.
+
+Una muestra de arranque en frío (am start -W) dio 1327 ms. Tras reiniciar gfxinfo y deslizar en la biblioteca, 2 de 50 fotogramas se marcaron como lentos (criterio antiguo 50/50), p50 23 ms y p95 34 ms. Muestra corta de depuración virtual, insuficiente para valorar escritura en la tablet.
+
 # Folio 0.2.0 · 17 diciembre 2026
 
 **Auditoría previa**. master sin commits. Los 58 archivos iniciales se conservaron en .recovery-v010/source.tar y el APK en .recovery-v010/folio.apk, ignorados por Git. SHA-256 de la versión anterior coincide con el registro original. Sin modificaciones de dependencias ni instalaciones de software. Compilación de 0.1.0 con --rerun-tasks, 12 pruebas JVM y 2 instrumentadas correctas, lint sin errores.

@@ -2,9 +2,9 @@
 
 APK de desarrollo firmado con clave debug local en `app/build/outputs/apk/debug/app-debug.apk`. Requiere Android 8 o posterior. Las actualizaciones requieren el mismo applicationId y certificado. Desinstalar elimina los datos locales.
 
-## Actualización 0.1.0 → 0.2.0
+## Actualización 0.2.0 → 0.2.1
 
-Espera a que termine el guardado y cierra el editor anterior. Mantén instalada la aplicación. La nueva compilación conserva dev.folio y aumenta el código de 1 a 2. En la instalación manual elige Actualizar. Mediante ADB utiliza install -r. Si Android indica firma incompatible, detente y localiza la clave usada para firmar el APK instalado. No desinstales ni borres datos. Después abre un cuaderno antiguo, verifica los trazos y espera a Guardado antes de cerrar.
+Espera a que termine el guardado y cierra el editor anterior. Mantén instalada la aplicación. La nueva compilación conserva dev.folio y aumenta el código de 2 a 3. En la instalación manual elige Actualizar. Mediante ADB utiliza install -r. Si Android indica firma incompatible, detente y localiza la clave usada para firmar el APK instalado. No desinstales ni borres datos. Después abre un cuaderno antiguo, verifica los trazos y espera a Guardado antes de cerrar.
 
 ## Transferencia manual
 
@@ -24,4 +24,3 @@ adb -s SERIAL logcat -s Folio AndroidRuntime
 ```
 
 Si el dispositivo indica unauthorized, desbloquea la pantalla y revisa el aviso RSA. Desactiva depuración al terminar.
-

@@ -1,3 +1,17 @@
+# 0.2.1 · Validación el 17 de diciembre de 2026
+
+En Windows y FolioTablet 36.1 se repitieron los comandos del bloque inferior con instalación incremental. Pasaron 40 pruebas JVM (12 de dominio, 8 de experiencia, 3 de migración, 11 de reconocimiento y 6 de selección) y 7 instrumentadas en 44,357 s. Las pruebas automatizadas usan datos aislados y eventos sintéticos.
+
+- Pausa sin más eventos, seis tipos, cancelación por movimiento, ACTION_CANCEL, cambio de herramienta y opción desactivada. Conversión por lazo al 125 %, historial y selección mixta.
+- Creación, favoritos, papelera, restauración, regreso a la página 2 de 3, ajustes y papel. Se revisaron las capturas en ambos temas y orientaciones.
+- Continuidad con Atlas de 0.2.0, pasando por compilaciones intermedias de código 2 y actualización al código 3. Se conservaron la A, la figura girada y el zigzag. Comparar [antes](screenshots/v021/atlasBefore.png) y [después](screenshots/v021/portrait.png).
+
+[Workspace](screenshots/v021/workspace.png) · [Creación](screenshots/v021/create.png) · [Pausa](screenshots/v021/detected.png) · [Selección](screenshots/v021/selection.png) · [Formas](screenshots/v021/shapes.png) · [Ajustes](screenshots/v021/portraitSettings.png) · [Oscuro](screenshots/v021/dark-library.png)
+
+En Xiaomi actualizar sin desinstalar. Abrir una página antigua y probar cada figura con punta y con escritura táctil, a distintos aumentos. Esperar la propuesta, soltar, deshacer y rehacer. Repetir moviendo antes de soltar. Comparar con la conversión manual. Escribir palabras con bucles y apoyar la palma. Rotar, esperar Guardado, cerrar y verificar al volver.
+
+## Histórico y comandos de reproducción
+
 # 0.2.0 · Validación el 17 de diciembre de 2026
 
 Windows 11 y FolioTablet, Android 16, imagen 36.1. Se ejecutaron 32 pruebas JVM y 5 instrumentadas con cero fallos. Para conservar la instalación se usó el runner directo en el AVD, sin tareas de desinstalación.

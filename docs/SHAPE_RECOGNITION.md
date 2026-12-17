@@ -2,7 +2,7 @@
 
 Recognition.kt usa Kotlin puro. No hay dependencias de visión artificial, red ni modelos. Se evaluaron la [simplificación Douglas–Peucker y el ajuste de contornos](https://docs.opencv.org/4.13.0/dd/d49/tutorial_py_contour_features.html). Se usan simplificación y ajuste por ejes principales con verificación de error.
 
-1. Tras movimiento superior a 3,5 dp se reinicia una pausa de 520 ms. Se excluyen borrador, subrayador, lazo y creación manual. El análisis se ejecuta en Dispatchers.Default y se descartan resultados obsoletos.
+1. Desde 0.2.1, tras movimiento superior a 6 dp se reinicia una pausa de 520 ms. Se excluyen borrador, subrayador, lazo y creación manual. El análisis se ejecuta en Dispatchers.Default y se descartan resultados obsoletos.
 2. Se requieren cuatro muestras y 28 unidades de recorrido. Se remuestrea por longitud en 97 posiciones. El umbral mínimo se expresa en papel y los errores se normalizan respecto al tamaño. La estabilidad de la pausa se mide en pantalla.
 3. Recta si cuerda/recorrido supera 0,96 y el desvío máximo es inferior al 4,5 % del recorrido.
 4. Para contornos, diagonal mínima 22, cierre hasta el 17 % de la diagonal y recorrido entre 1,8 y 3,55 diagonales. Se rota la secuencia para empezar lejos del centro y se simplifica con tolerancia 4,2 % de la diagonal.

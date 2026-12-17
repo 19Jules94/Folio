@@ -1,3 +1,9 @@
+# 0.2.1 · Design & Experience
+
+Implementados y probados en FolioTablet el temporizador de pausa, la conversión manual, Island y Dock, Workspace, papelera recuperable, creación con vista previa y ajustes. Véanse docs/TESTING.md y docs/BUILD_LOG.md.
+
+Prioridad siguiente. Reproducir la incidencia en Xiaomi Pad 6 con lápiz y dedo antes de cambiar umbrales. Medir latencia en páginas densas y revisar accesibilidad en ventanas estrechas.
+
 # 0.2.0 · Smart Ink
 
 0. Auditoría completada. 12 pruebas JVM y 2 instrumentadas correctas, lint sin errores. Copia local en .recovery-v010. Rama propuesta feature/smart-ink.
