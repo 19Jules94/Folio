@@ -69,10 +69,13 @@ class Store(private val archive:Archive){
     private val current=MutableStateFlow<Library?>(null)
     val state=current.asStateFlow()
     val failed=MutableStateFlow(false)
+    val committed=MutableStateFlow(0L)
+    private val retry=Channel<Unit>(Channel.CONFLATED)
+    fun retrySave(){retry.trySend(Unit)}
     init {
         CoroutineScope(Dispatchers.IO).launch{
             try {current.value=archive.load()}catch(e:Exception){
-                android.util.Log.e("Folio","Read",e)
+                android.util.Log.e("Folio","Read: ${e.javaClass.simpleName}")
                 failed.value=true
                 return@launch
             }
@@ -83,13 +86,14 @@ class Store(private val archive:Archive){
                         synchronized(this@Store){
                             failed.value=false
                             saving.value=snapshot.revision!=revision
+                            if(!saving.value)committed.value=snapshot.revision
                         }
                         break
                     }
                     catch(e:Exception){
-                        android.util.Log.e("Folio","Save",e)
+                        android.util.Log.e("Folio","Save: ${e.javaClass.simpleName}")
                         failed.value=true
-                        delay(1500)
+                        withTimeoutOrNull(1500){retry.receive()}
                     }
                 }
             }
@@ -121,6 +125,7 @@ class Desk(val store:Store):ViewModel(){
     fun delete(b:Book)=store.update{lib->lib.copy(books=lib.books.filterNot{it.id==b.id})}
     fun folder(name:String)=store.update{it.copy(folders=it.folders+Folder(name.trim()))}
 }
+
 
 
 

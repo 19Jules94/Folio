@@ -116,6 +116,40 @@ class FlowTest{
         draw(Kind.Triangle,1)
         assertTrue(last() is Line)
     }
+    @Test fun manualAndCancel(){
+        val store=Store.get(inst.targetContext)
+        ui.waitUntil(15000){store.state.value!=null}
+        ui.runOnIdle{store.update{Library(books=listOf(Book("Manual")),prefs=Prefs(finger=true))}}
+        ui.onAllNodesWithText("Manual").onFirst().performClick()
+        val canvas=button(R.string.ink)
+        fun elements()=store.state.value!!.books.single().pages.first().lines
+        canvas.performTouchInput{down(centerLeft.copy(x=width*.25f));moveTo(center);cancel()}
+        ui.waitForIdle()
+        assertTrue(elements().isEmpty())
+        button(R.string.zoom_in).performClick()
+        canvas.performTouchInput{swipe(center.copy(x=width*.25f),center.copy(x=width*.75f),280)}
+        button(R.string.lasso).performClick()
+        canvas.performTouchInput{click(center)}
+        button(R.string.convert).performClick()
+        ui.waitUntil(5000){elements().single() is Figure}
+        button(R.string.undo).performClick()
+        ui.waitForIdle()
+        assertTrue(elements().single() is Line)
+        button(R.string.redo).performClick()
+        button(R.string.ball).performClick()
+        canvas.performTouchInput{
+            down(center)
+            moveTo(center.copy(x=width*.58f))
+            moveTo(center.copy(x=width*.62f))
+            moveTo(center.copy(x=width*.7f))
+        }
+        ui.runOnIdle{store.update{it.copy(prefs=it.prefs.copy(tool=Tool.Pen))}}
+        ui.waitForIdle()
+        Thread.sleep(800)
+        canvas.performTouchInput{up()}
+        ui.waitForIdle()
+        assertEquals(1,elements().size)
+    }
     @Test fun smartEditor(){
         val store=Store.get(inst.targetContext)
         ui.waitUntil(15000){store.state.value!=null}
@@ -136,6 +170,8 @@ class FlowTest{
             for(q in listOf(b,c,d,a))moveTo(q,70)
         }
         Thread.sleep(950)
+        text(R.string.found_rectangle).assertExists()
+        capture("detected")
         canvas.performTouchInput{up()}
         ui.waitForIdle()
         assertEquals(Kind.Rectangle,(elements().single() as Figure).kind)
@@ -144,6 +180,7 @@ class FlowTest{
         assertTrue(elements().single() is Line)
         button(R.string.redo).performClick()
         button(R.string.shapes).performClick()
+        capture("shapes")
         text(R.string.circle).performScrollTo().performClick()
         val left=point(.57f,.24f)
         val right=point(.74f,.60f)

@@ -33,7 +33,7 @@ class MainActivity : androidx.activity.ComponentActivity(){
             }
             Theme(dark){
                 Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding()){
-                    if(error) Text(s(if(lib==null)R.string.loaderror else R.string.error),Modifier.padding(12.dp))
+                    if(error&&b==null) Text(s(if(lib==null)R.string.loaderror else R.string.error),Modifier.padding(12.dp))
                     lib?.let{data->
                         if(settings) Settings(data.prefs,vm::preferences){settings=false}
                         else if(b!=null) Editor(b,data.prefs,vm){id=null}
@@ -44,6 +44,7 @@ class MainActivity : androidx.activity.ComponentActivity(){
         }
     }
 }
+
 
 
 

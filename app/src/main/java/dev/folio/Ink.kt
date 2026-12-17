@@ -174,6 +174,10 @@ class InkView(context:Context):View(context){
     }
     override fun onSizeChanged(width:Int,height:Int,oldw:Int,oldh:Int)=fitWidth()
     var zoomChanged:(Int)->Unit={}
+    fun fitPage(){
+        val s=minOf(fitScale(),(height-2*margin)/h).coerceAtLeast(.05f)
+        position(s,(width-w*s)/2,(height-h*s)/2)
+    }
     fun zoomBy(factor:Float){
         if(factor==0f){fitWidth();return}
         val s=(transform.scale*factor).coerceIn(fitScale()*.35f,fitScale()*6)
@@ -183,7 +187,9 @@ class InkView(context:Context):View(context){
     private fun fitWidth(){position(fitScale(),margin,margin)}
     private fun position(s:Float,x:Float,y:Float){
         fun clamp(v:Float,extent:Float,limit:Int)=if(extent+2*margin<=limit)(limit-extent)/2 else v.coerceIn(limit-extent-margin,margin)
-        transform=Transform(s,clamp(x,w*s,width),clamp(y,h*s,height))
+        val vertical=if(h*s+2*margin<=height)clamp(y,h*s,height)
+            else y.coerceIn(height-h*s-margin*6,margin*6)
+        transform=Transform(s,clamp(x,w*s,width),vertical)
         refreshHandles()
         zoomChanged((100*s/fitScale()).roundToInt())
         invalidate()
@@ -328,6 +334,7 @@ class InkView(context:Context):View(context){
         return true
     }
 }
+
 
 
 

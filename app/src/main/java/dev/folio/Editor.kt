@@ -1,5 +1,6 @@
 package dev.folio
 
+import kotlinx.coroutines.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
@@ -29,6 +30,11 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
 @Composable fun ColorPicker(p:Prefs,save:(Prefs)->Unit){
     val options=(palette+p.recent).distinct()
     Swatches(options.map{Color(it)},options.indexOf(p.current)){save(p.paint(options[it]))}
+    var expanded by rememberSaveable{mutableStateOf(false)}
+    if(!expanded){
+        MenuItem(Glyph.Plus,R.string.custom){expanded=true}
+        return
+    }
     var hex by rememberSaveable(p.current){mutableStateOf(Integer.toHexString(p.current).takeLast(6))}
     Field(hex,s(R.string.custom)+" · #RRGGBB"){hex=it.removePrefix("#").take(6)}
     Pill(s(R.string.custom),true,hex.matches(Regex("[a-fA-F0-9]{6}"))){save(p.paint(hex.toInt(16) or 0xff000000.toInt()))}
@@ -41,7 +47,7 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
     Slider(p.width,{save(p.resize(it))},valueRange=.6f..max,colors=SliderDefaults.colors(inactiveTrackColor=colors.outlineVariant))
 }
 @Composable fun Editor(b:Book,p:Prefs,vm:Desk,back:()->Unit){
-    var index by rememberSaveable(b.id){mutableIntStateOf(0)}
+    var index by rememberSaveable(b.id){mutableIntStateOf(b.pages.indexOfFirst{it.id==b.lastPage}.coerceAtLeast(0))}
     val at=index.coerceIn(b.pages.indices)
     val page=b.pages[at]
     val history=remember(page.id){History()}
@@ -63,28 +69,51 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
         index=at+1
         close()
     }
-    val saving by vm.store.saving.collectAsState()
     val failed by vm.store.failed.collectAsState()
     val zoom=remember{ZoomControl()}
     var percent by remember{mutableIntStateOf(100)}
-    BoxWithConstraints(Modifier.fillMaxSize()){
-    val narrow=maxWidth<840.dp
-    Column(Modifier.fillMaxSize()){
-        if(!focus)Row(Modifier.fillMaxWidth().background(colors.surface).padding(horizontal=10.dp,vertical=3.dp),verticalAlignment=Alignment.CenterVertically){
-            Action(Glyph.Back,R.string.back,click=back)
-            Column(Modifier.weight(1f)){
-                Text(b.name,style=label,maxLines=1,overflow=TextOverflow.Ellipsis)
-                Text(s(if(failed)R.string.error else if(saving)R.string.saving else R.string.saved),
-                    style=meta,color=colors.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
-            }
-            Text("${at+1} / ${b.pages.size}",style=meta,color=colors.onSurfaceVariant)
-            Action(Glyph.Panel,R.string.pages,panel){panel=!panel}
-            if(!narrow)Rule()
-            Action(Glyph.Undo,R.string.undo,enabled=history.canUndo){ids=emptySet();change{it.copy(lines=history.undo(it.lines))}}
-            Action(Glyph.Redo,R.string.redo,enabled=history.canRedo){ids=emptySet();change{it.copy(lines=history.redo(it.lines))}}
-            if(!narrow)Action(Glyph.Focus,R.string.focus){focus=true;panel=false}
-            Action(Glyph.More,R.string.more){dialog=R.string.more}
+    var detected by remember(page.id){mutableStateOf<Kind?>(null)}
+    var miss by remember(page.id){mutableStateOf(false)}
+    val scope=rememberCoroutineScope()
+    LaunchedEffect(miss){if(miss){delay(1400);miss=false}}
+    LaunchedEffect(page.id){vm.visit(b.id,page.id)}
+    val notice=saveNotice(vm.store)
+    val state=islandState(failed,detected,dialog==R.string.width,miss,ids.isNotEmpty(),notice)
+    val selected=remember(page,ids){page.lines.filter{it.id in ids}}
+    fun changeTool(next:Prefs){
+        ids=emptySet()
+        close()
+        vm.preferences(next)
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(colors.surfaceContainer)){
+        val narrow=maxWidth<700.dp
+        val wide=maxWidth>=1040.dp
+        val islandBelow=!wide && state!=IslandState.Hidden
+        Column(Modifier.fillMaxSize()){
+            if(!focus)Row(Modifier.fillMaxWidth().padding(10.dp,6.dp).background(colors.surface.copy(.92f),cardShape)
+                .padding(horizontal=6.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                Action(Glyph.Back,R.string.back,click=back)
+                if(wide){Brand(true);Spacer(Modifier.width(14.dp));Rule()}
+                Text(b.name,Modifier.weight(1f).padding(horizontal=8.dp),style=heading,maxLines=1,overflow=TextOverflow.Ellipsis)
+                if(!narrow)Text("${at+1} / ${b.pages.size}",Modifier.border(1.dp,colors.outline,smallShape).padding(14.dp,6.dp),style=toolbarLabel)
+                else Text("${at+1} / ${b.pages.size}",style=meta)
+                Action(Glyph.Panel,R.string.pages,panel){panel=!panel}
+                if(!narrow)Rule()
+                Action(Glyph.Undo,R.string.undo,enabled=history.canUndo){ids=emptySet();change{it.copy(lines=history.undo(it.lines))}}
+                Action(Glyph.Redo,R.string.redo,enabled=history.canRedo){ids=emptySet();change{it.copy(lines=history.redo(it.lines))}}
+                Box{
+                    Action(Glyph.More,R.string.more){dialog=R.string.more}
+                    if(dialog==R.string.more)Popover(::close){
+            Navigation(s(R.string.add),Glyph.Plus){insert(Page(page.paper))}
+            Navigation(s(R.string.copy)+" · "+s(R.string.page),Glyph.Panel){insert(page.duplicate())}
+            Navigation(s(R.string.paper),Glyph.ListRows){dialog=R.string.paper}
+            Navigation(s(R.string.fit),Glyph.Width){fit++;close()}
+            Navigation(s(R.string.focus),Glyph.Focus,focus){focus=!focus;panel=false;close()}
+            Navigation(s(R.string.finger),Glyph.Pencil,p.finger){vm.preferences(p.copy(finger=!p.finger));close()}
+            if(b.pages.size>1)Navigation(s(R.string.remove)+" · "+s(R.string.page),Glyph.Erase){dialog=R.string.remove}
         }
+                }
+            }
         if(panel&&narrow){
             androidx.compose.foundation.lazy.LazyRow(Modifier.fillMaxWidth().background(colors.surfaceVariant),
                 verticalAlignment=Alignment.CenterVertically){
@@ -101,9 +130,9 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
             }
         }
         Row(Modifier.weight(1f)){
-            if(panel&&!narrow)Column(Modifier.width(136.dp).fillMaxHeight().background(colors.surfaceVariant),horizontalAlignment=Alignment.CenterHorizontally){
+            if(panel&&!narrow)Column(Modifier.width(108.dp).fillMaxHeight().background(colors.surfaceVariant),horizontalAlignment=Alignment.CenterHorizontally){
                 Row(verticalAlignment=Alignment.CenterVertically){
-                    Text(s(R.string.pages),style=label)
+                    Text(s(R.string.pages),style=meta)
                     Action(Glyph.Plus,R.string.add){insert(Page(page.paper))}
                 }
                 val scroll=androidx.compose.foundation.lazy.rememberLazyListState()
@@ -111,9 +140,9 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
                 LazyColumn(state=scroll){
                     itemsIndexed(b.pages,key={_,v->v.id}){i,v->
                         Column(Modifier.padding(4.dp).clip(round).selectableRow(i==at){index=i}
-                            .border(if(i==at)2.dp else 0.dp,if(i==at)colors.primary else Color.Transparent,round).padding(10.dp),
+                            .border(if(i==at)2.dp else 0.dp,if(i==at)colors.primary else Color.Transparent,round).padding(8.dp),
                             horizontalAlignment=Alignment.CenterHorizontally){
-                            PreviewPage(b,v,Modifier.width(100.dp))
+                            PreviewPage(b,v,Modifier.width(72.dp))
                             Row(verticalAlignment=Alignment.CenterVertically){
                                 Text((i+1).toString(),Modifier.padding(8.dp),style=meta)
                                 if(i==at)Action(Glyph.More,R.string.actions){dialog=R.string.more}
@@ -123,12 +152,13 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
                 }
             }
             Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){
-                androidx.compose.animation.AnimatedVisibility(!focus,enter=androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(fadeMs)),exit=androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(fadeMs))){Toolbar(p,{if(it.mode!=Mode.Lasso)ids=emptySet();vm.preferences(it)}){dialog=it}}
-                Box(Modifier.fillMaxWidth().weight(1f)){
+                BoxWithConstraints(Modifier.fillMaxSize()){
+                    val room=maxWidth>=1060.dp
                 val inkLabel=s(R.string.ink)
                 AndroidView(::InkView,Modifier.fillMaxSize().semantics{contentDescription=inkLabel}){view->
                     zoom.view=view
                     view.zoomChanged={percent=it}
+                    view.detected={detected=it}
                     view.bind(b,page,p,fit,ids)
                     view.choose={ids=it}
                     view.move={selected,motion->revise{it.transform(selected,motion)}}
@@ -141,7 +171,40 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
                         }
                     }
                 }
-                if(ids.isNotEmpty()&&!focus)Row(Modifier.align(Alignment.BottomCenter).padding(12.dp).shadow(3.dp,round).background(colors.surface).horizontalScroll(rememberScrollState())){
+
+                    if(focus){
+                        Box(Modifier.align(Alignment.TopEnd).padding(8.dp).glass()){
+                            Action(Glyph.Focus,R.string.exit_focus){focus=false}
+                        }
+                    }else{
+                        val placement=if(p.dockTop)Alignment.TopCenter else Alignment.BottomCenter
+                        Box(Modifier.align(placement).padding(horizontal=10.dp,vertical=18.dp)){
+                            Toolbar(p,::changeTool){dialog=it}
+                        }
+                        if(ids.isEmpty()&&state!=IslandState.Tool){
+                            val bottom=if(room||p.dockTop)22.dp else 90.dp
+                            ZoomBar(zoom,percent,Modifier.align(Alignment.BottomEnd).padding(end=16.dp,bottom=bottom))
+                        }
+                    }
+                }
+            }
+        }
+        }
+        if(!focus||failed)Island(state,detected,vm.store,
+            Modifier.align(Alignment.TopCenter).padding(top=if(islandBelow)70.dp else 10.dp).padding(horizontal=10.dp),
+            tool={ToolIsland(p,vm::preferences,::close)}){
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal=6.dp,vertical=2.dp)){
+                    val original=selected.singleOrNull() as? Line
+                    if(original!=null)Action(Glyph.Scan,R.string.convert){
+                        scope.launch{
+                            val converted=withContext(Dispatchers.Default){original.asFigure()}
+                            val latest=vm.store.state.value?.books?.find{it.id==b.id}
+                            if(latest?.pages?.getOrNull(index)===page && original.id in ids){
+                                if(converted==null)miss=true
+                                else revise{items->items.map{if(it.id==original.id)converted else it}}
+                            }
+                        }
+                    }
                     Action(Glyph.Pen,R.string.stroke){dialog=R.string.stroke}
                     Action(Glyph.Settings,R.string.style){dialog=R.string.style}
                     if(page.lines.any{it.id in ids&&it is Figure&&it.kind!=Kind.Segment})
@@ -155,36 +218,10 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
                     Action(Glyph.Trash,R.string.remove){revise{list->list.filterNot{it.id in ids}};ids=emptySet()}
                     Action(Glyph.Close,R.string.deselect){ids=emptySet()}
                 }
-                if(focus)Box(Modifier.align(Alignment.TopEnd).padding(8.dp).shadow(lift,round).background(colors.surface)){
-                    Action(Glyph.Focus,R.string.exit_focus){focus=false}
-                }else if(ids.isEmpty())ZoomBar(zoom,percent,Modifier.align(Alignment.BottomEnd))
-                }
-            }
-        }
-    }
-    }
-    when(dialog){
-        R.string.more->Sheet(b.name,::close){
-            Navigation(s(R.string.add),Glyph.Plus){insert(Page(page.paper))}
-            Navigation(s(R.string.copy)+" · "+s(R.string.page),Glyph.Panel){insert(page.duplicate())}
-            Navigation(s(R.string.paper),Glyph.ListRows){dialog=R.string.paper}
-            Navigation(s(R.string.fit),Glyph.Width){fit++;close()}
-            Navigation(s(R.string.focus),Glyph.Focus,focus){focus=!focus;panel=false;close()}
-            Navigation(s(R.string.finger),Glyph.Pencil,p.finger){vm.preferences(p.copy(finger=!p.finger));close()}
-            if(b.pages.size>1)Navigation(s(R.string.remove)+" · "+s(R.string.page),Glyph.Erase){dialog=R.string.remove}
-        }
-        R.string.paper->Sheet(s(dialog),::close){PaperChoices(page.paper){n->change{it.copy(paper=n)};close()}}
-        R.string.shapes->Sheet(s(dialog),::close){
-            val names=listOf(R.string.segment,R.string.rectangle,R.string.square,R.string.circle,R.string.ellipse,R.string.triangle)
-            Kind.entries.forEach{kind->
-                Navigation(s(names[kind.ordinal]),shapeIcons[kind.ordinal],p.mode==Mode.Shapes&&p.shape==kind){
-                    ids=emptySet()
-                    vm.preferences(p.copy(shape=kind,mode=Mode.Shapes,tool=if(p.tool==Tool.Eraser)Tool.Ball else p.tool))
-                    close()
-                }
-            }
-        }
-        R.string.style->Sheet(s(dialog),::close){
+
+                CompositionLocalProvider(LocalContentColor provides colors.onSurface){
+                    when(dialog){
+        R.string.style->Popover(::close,330.dp){
             val first=page.lines.first{it.id in ids}
             var weight by remember{mutableFloatStateOf(first.width)}
             var alpha by remember{mutableFloatStateOf(first.alpha.toFloat())}
@@ -202,7 +239,7 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
                 close()
             }
         }
-        R.string.fill->Sheet(s(dialog),::close){
+        R.string.fill->Popover(::close,330.dp){
             fun fill(c:Int?){
                 revise{list->list.map{if(it.id in ids&&it is Figure&&it.kind!=Kind.Segment)it.copy(fill=c) else it}}
                 close()
@@ -213,7 +250,7 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
             Swatches(soft.map{Color(it)},soft.indexOf(fillColor)){fill(soft[it])}
             ColorPicker(p.copy(tool=Tool.Ball,color=fillColor?:p.color)){fill(it.color)}
         }
-        R.string.stroke->Sheet(s(dialog),::close){
+        R.string.stroke->Popover(::close,330.dp){
             val selectedColor=page.lines.first{it.id in ids}.color
             ColorPicker(p.copy(tool=Tool.Ball,color=selectedColor)){choice->
                 revise{list->list.map{if(it.id in ids)it.style(c=choice.color) else it}}
@@ -221,8 +258,13 @@ val toolNames=listOf(R.string.ball,R.string.pen,R.string.pencil,R.string.marker,
                 close()
             }
         }
-        R.string.color->Sheet(s(dialog),::close){ColorPicker(p){vm.preferences(it);close()}}
-        R.string.width->Sheet(s(dialog),::close){WeightPicker(p,vm::preferences);Pill(s(R.string.save),true,click=::close)}
+
+                    }
+                }
+        }
+    }
+    when(dialog){
+        R.string.paper->Sheet(s(dialog),::close){PaperChoices(page.paper){n->change{it.copy(paper=n)};close()}}
         R.string.remove->Confirm(::close){
             vm.put(b.copy(pages=b.pages.filterNot{it.id==page.id}))
             index=minOf(at,b.pages.size-2)
