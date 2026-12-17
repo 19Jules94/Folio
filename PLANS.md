@@ -1,0 +1,43 @@
+# 0.2.0 · Smart Ink
+
+0. Auditoría completada. 12 pruebas JVM y 2 instrumentadas correctas, lint sin errores. Copia local en .recovery-v010. Rama propuesta feature/smart-ink.
+1. Completado. Modelo y migración. Conservar IDs y puntos al abrir v1.
+2. Completado. Lazo y transformaciones. Un paso de historial por gesto.
+3. Completado. Seis figuras y conversión reversible con pausa.
+4. Completado. Rediseño de editor, controles de zoom y estados de persistencia.
+5. Validado en AVD. Actualización in situ, capturas, 32 pruebas JVM y 5 instrumentadas, lint sin errores y APK firmado. Las pruebas físicas siguen abiertas.
+
+Próximos pasos para 0.2.0
+
+- Validar Smart Pen en Xiaomi Pad 6 con trazos reales, documentos densos, gestos y palma. Medir tiempos de fotograma y latencia antes de ajustar umbrales.
+- Verificar la instalación sobre la copia concreta del usuario con su firma, preservando los datos. No desinstalar.
+- Ampliar el corpus con figuras y escritura reales antes de evaluar nuevas clases.
+
+Commits sugeridos por incremento en feature/smart-ink
+
+1. feat: migrar páginas a elementos vectoriales
+2. feat: añadir lazo e historial de transformaciones
+3. feat: reconocer y editar seis figuras locales
+4. feat: renovar instrumentos, zoom y páginas
+5. test: cubrir actualización, interacción y recuperación
+
+El estado de 0.1.0 que sigue es histórico.
+
+# Estado 0.1.0 · 17 diciembre 2026
+
+| Incremento y commit propuesto | Criterio y estado |
+|---|---|
+| 0 · build: configurar Android y wrapper | Hecho. Studio, SDK, projects y APK debug |
+| 1 · feat: identidad y sistema visual | Hecho. Icono, recursos, temas y previews. Capturas revisadas |
+| 2 · feat: biblioteca local y creación | Hecho. Crear carpeta y cuaderno abre editor. Verificado en AVD |
+| 3 · feat: escritura vectorial y herramientas | Implementado. Trazo con dedo, color, pluma y borrador probados. Falta Smart Pen |
+| 4 · feat: historial, páginas y persistencia | Hecho. Navegar, deshacer y recuperar al reabrir probados |
+| 5 · test: validar APK y documentar entrega | Debug firmado y verificado, 12 unitarias y 2 instrumentadas. Validación física abierta |
+
+Pendientes por orden de prioridad
+
+1. Instalar con autorización en Pad 6 y completar docs/TESTING.md. Aceptar cuando presión, precisión y rechazo de palma funcionen en escritura real y existan medidas de latencia.
+2. Medir el coste de cargar y editar páginas densas. Verificar recuperación interrumpiendo el proceso y documentar la última transacción recuperada.
+3. Revisar TalkBack, fuente grande, español, multiventana, API mínima y macOS. Ejecutar CI cuando exista repositorio remoto autorizado.
+
+No se han creado commits ni publicado código.

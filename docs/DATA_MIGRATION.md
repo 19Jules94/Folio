@@ -1,0 +1,12 @@
+# Actualización local desde 0.1.0
+
+El esquema SQLite de Room sigue en versión 1. Se conserva la tabla Block(key, part, bytes) en folio.db y su partición de 256 KiB. No se recrean tablas. La revisión de página evoluciona con independencia de Room.
+
+1. Archive lee el índice y reúne los bloques en orden. Las preferencias nuevas adoptan valores predeterminados cuando faltan. Los nombres de las herramientas anteriores se conservan.
+2. Una página sin revision se lee con LegacyPage. Se traslada la lista lines a elementos ink conservando el identificador, la plantilla, el orden y cada muestra. El índice solo contiene metadatos de página. Los elementos proceden de cada registro independiente.
+3. Al modificar la página, Archive la escribe con revision 2 y elements junto al índice en una única transacción. Otras páginas pueden seguir en revisión 1. Una lectura sin cambios no fuerza reescritura.
+4. Si el UUID no coincide, la revisión no está soportada o la lectura falla, se bloquea la edición. No hay migración destructiva.
+
+La compatibilidad es de lectura hacia delante desde 0.1.0. No instalar una compilación antigua sobre documentos ya editados con 0.2.0. La copia local de fuentes y APK anterior no contiene los cuadernos del dispositivo.
+
+Pruebas reproducibles en MigrationTest y FlowTest.upgradeExistingDatabase. Para la prueba manual se instaló v0.1.0, se creó Atlas con tres trazos y papel punteado, se actualizó con adb install -r y se editó el documento con una figura. Véanse [antes](screenshots/v02/v010.png), [actualización](screenshots/v02/updated.png) y [reapertura](screenshots/v02/portrait.png).

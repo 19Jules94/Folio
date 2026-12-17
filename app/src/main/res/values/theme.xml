@@ -1,0 +1,10 @@
+<resources>
+<color name="blue">#1469EA</color>
+<style name="BaseFolio" parent="android:style/Theme.Material.Light.NoActionBar">
+<item name="android:windowBackground">#F5F5F7</item>
+<item name="android:windowLightStatusBar">true</item>
+
+</style>
+<style name="Folio" parent="BaseFolio"/>
+</resources>
+

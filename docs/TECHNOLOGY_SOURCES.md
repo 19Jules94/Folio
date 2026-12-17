@@ -1,0 +1,7 @@
+# Referencias consultadas el 17 de diciembre de 2026
+
+- [SDK 37.2](https://developer.android.com/blog/posts/android-17-qpr-2-is-live-in-aosp), [Studio](https://developer.android.com/latest-updates/), [releases de AGP](https://developer.android.com/build/releases/agp-9-5-0-release-notes), [Kotlin y D8](https://developer.android.com/build/kotlin-support), [Java para Gradle](https://docs.gradle.org/current/userguide/compatibility.html).
+- [Ink](https://developer.android.com/jetpack/androidx/releases/ink), [cancelación de palma](https://developer.android.com/develop/adaptive-apps/cookbook/stylus-palm-rejection), [Xiaomi Smart Pen de segunda generación](https://www.mi.com/global/product/xiaomi-smart-pen-2nd-generation/specs/). La ficha incluye Pad 6. La app solo consume MotionEvent estándar.
+- [Barra lateral de Apple](https://developer.apple.com/design/human-interface-guidelines/sidebars), [Pages para iPad](https://support.apple.com/en-mide/guide/pages-ipad/tane3a18e6f4/ipados), [Goodnotes](https://support.goodnotes.com/hc/en-us/articles/8900755183631-Customize-the-toolbar). Aplicamos la navegación plegable, el acceso directo al color y el modo de concentración.
+- Se evaluaron [Lucide](https://lucide.dev/license) y [Phosphor](https://github.com/phosphor-icons/core/blob/main/LICENSE). Los trazados del APK son propios.
+- GitHub Releases de [checkout](https://github.com/actions/checkout/releases), [setup-java](https://github.com/actions/setup-java/releases) y [upload-artifact](https://github.com/actions/upload-artifact/releases).

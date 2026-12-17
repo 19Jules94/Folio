@@ -1,0 +1,34 @@
+# Arquitectura
+
+Una actividad, Compose, ViewModel, dominio Kotlin puro y repositorio Room. View para captura de MotionEvent.
+
+## Flujo y responsabilidades
+
+```mermaid
+flowchart LR
+  UI[LibraryScreen, Editor, Settings] -->|eventos| Desk
+  Desk --> Store
+  Store -->|StateFlow| UI
+  Store -->|cola IO| Archive --> Room
+  UI --> InkView
+  InkView -->|pausa| Recognizer
+  InkView -->|operación terminada| History --> Desk
+```
+
+```mermaid
+erDiagram
+  Library ||--o{ Folder : contiene
+  Library ||--o{ Book : contiene
+  Library ||--|| Prefs : configura
+  Folder o|--o{ Book : organiza
+  Book ||--|{ Page : ordena
+  Page ||--o{ Element : ordena
+  Element ||--o| Line : tinta
+  Element ||--o| Figure : figura
+  Line ||--|{ Sample : agrupa
+```
+
+El segundo diagrama es lógico. La tabla física Block se identifica por clave y número de parte. Un solo módulo mantiene el coste de compilación bajo. Domain.kt usa Kotlin y serialización sin Android. La actividad inyecta Store en Desk y Archive recibe el DAO. El ViewModel procesa operaciones, la UI retiene navegación y diálogos restaurables. InkView mantiene la entrada en curso, la propuesta temporal y las cachés de dibujo. La selección de UUID reside en Compose. El reconocimiento se calcula en Default y la persistencia se ejecuta en IO. El contador de revisión del almacén impide indicar Guardado si hay una instantánea posterior pendiente. Ver [ADR 003](adr/003-smart-ink.md) y [modelo](DOCUMENT_MODEL.md). El motor entrega una operación al levantar el puntero. Las páginas se identifican por UUID y usan cuatro unidades por milímetro aproximadamente.
+
+Ver [entrada](adr/001-ink.md) y [almacenamiento](adr/002-storage.md). Extender por tipos de contenido y adaptadores de entrada sin cambiar coordenadas antiguas. Antes de evolucionar el esquema, añadir fixtures y pruebas de migración.
+

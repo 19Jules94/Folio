@@ -1,0 +1,5 @@
+<resources>
+<style name="Folio" parent="BaseFolio">
+<item name="android:windowSplashScreenAnimatedIcon">@mipmap/folio</item>
+</style>
+</resources>

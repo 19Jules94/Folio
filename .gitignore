@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+.idea/
+.avd/
+build/
+local.properties
+*.iml
+*.jks
+*.keystore
+*.log
+.DS_Store
+
+.recovery-v010/

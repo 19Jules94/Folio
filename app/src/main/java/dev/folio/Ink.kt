@@ -1,0 +1,327 @@
+package dev.folio
+
+import android.content.Context
+import android.graphics.*
+import android.view.MotionEvent
+import android.view.View
+import kotlin.math.*
+import kotlinx.coroutines.*
+
+class Trace(private val tool:Tool,color:Int,private val width:Float,alpha:Int){
+    private val variable=tool==Tool.Pen||tool==Tool.Pencil
+    private val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply{
+        this.color=color
+        this.alpha=alpha
+        strokeCap=Paint.Cap.ROUND
+        strokeJoin=Paint.Join.ROUND
+        style=if(variable)Paint.Style.FILL else Paint.Style.STROKE
+        strokeWidth=width
+    }
+    private val path=Path()
+    private var last:Sample?=null
+    private var mx=0f
+    private var my=0f
+    fun append(q:Sample){
+        val prev=last
+        if(prev==null){
+            mx=q.x;my=q.y
+            path.moveTo(mx,my)
+            path.rLineTo(.001f,0f)
+        }else{
+            val x=smooth(prev.x,q.x)
+            val y=smooth(prev.y,q.y)
+            if(!variable)path.quadTo(prev.x,prev.y,x,y)
+            else{
+                val dx=x-mx
+                val dy=y-my
+                val r=thickness(tool,width,prev.p)/2
+                val norm=r/max(.001f,hypot(dx,dy))
+                val u=-dy*norm
+                val v=dx*norm
+                path.moveTo(mx+u,my+v)
+                path.quadTo(prev.x+u,prev.y+v,x+u,y+v)
+                path.lineTo(x-u,y-v)
+                path.quadTo(prev.x-u,prev.y-v,mx-u,my-v)
+                path.close()
+                path.addCircle(mx,my,r,Path.Direction.CCW)
+            }
+            mx=x; my=y
+        }
+        last=q
+    }
+    fun finish(){last?.let{append(it)}}
+    fun draw(c:Canvas)=c.drawPath(path,paint)
+}
+fun Line.trace()=Trace(tool,color,width,alpha).also{t->points.forEach(t::append);t.finish()}
+
+class InkView(context:Context):View(context){
+    private var w=840f
+    private var h=1188f
+    private var page=Page()
+    private var prefs=Prefs()
+    private var transform=Transform(1f,0f,0f)
+    private var fitKey=-1
+    private val margin=resources.displayMetrics.density*18f
+    private var pointer=-1
+    private var stylus=false
+    private var brush=prefs
+    private var opacity=255
+    private var trace:Trace?=null
+    private val samples=ArrayList<Sample>()
+    private val removed=hashSetOf<String>()
+    private val traces=linkedMapOf<String,Rendered>()
+    private val sources=mutableMapOf<String,Element>()
+    private var frame=Picture()
+    private val layer=if(android.os.Build.VERSION.SDK_INT>=29)PageLayer() else null
+    private var dirty=true
+    private val shadow=Paint().apply{color=Color.WHITE;setShadowLayer(14f,0f,5f,0x30000000)}
+    private val ring=Paint(Paint.ANTI_ALIAS_FLAG).apply{color=Color.GRAY;style=Paint.Style.STROKE}
+    private var px=0f
+    private var py=0f
+    private var span=0f
+    private var fingers=0
+    private var ids=emptySet<String>()
+    private var selectedBox:Bounds?=null
+    private var handles:Handles?=null
+    private var drag:Drag?=null
+    private var motion:Motion?=null
+    private val unit get()=resources.displayMetrics.density/transform.scale
+    private val polygon=Path()
+    private var lastVertex:Sample?=null
+    private val vertices=ArrayList<Sample>()
+    private val selectionPaint=Paint(Paint.ANTI_ALIAS_FLAG).apply{
+        color=0xff405e7a.toInt()
+        style=Paint.Style.STROKE
+    }
+    var choose:(Set<String>)->Unit={}
+    var move:(Set<String>,Motion)->Unit={_,_->}
+    private fun refreshHandles(){
+        handles=selectedBox?.let{Handles(it,unit)}
+    }
+    var commit:(Element?,Set<String>,Line?)->Unit={_,_,_->}
+    private var candidate:Figure?=null
+    private var preview:Rendered?=null
+    private var anchor:Sample?=null
+    private var pending:Job?=null
+    private var generation=0L
+    private fun previewFigure(figure:Figure?){
+        candidate=figure?.copy(color=brush.current,width=brush.width,alpha=opacity)
+        preview=candidate?.render()
+        invalidate()
+    }
+    private fun watch(q:Sample){
+        if(!brush.smart||brush.tool==Tool.Marker)return
+        if(anchor?.distance(q)?.let{it<=3.5f*unit}==true)return
+        anchor=q
+        if(preview!=null)previewFigure(null)
+        generation++
+        pending?.cancel()
+        removeCallbacks(recognize)
+        if(samples.size>=3)postDelayed(recognize,Recognizer.HOLD_MS)
+    }
+    private val recognize=Runnable{
+        val token=generation
+        val raw=samples.toList()
+        pending=CoroutineScope(Dispatchers.Main.immediate).launch{
+            val match=withContext(Dispatchers.Default){Recognizer.recognize(raw)}
+            if(token==generation && pointer>=0 && match!=null)previewFigure(match.figure)
+        }
+    }
+    override fun onDetachedFromWindow(){
+        cancelStroke()
+        super.onDetachedFromWindow()
+    }
+    init {contentDescription=context.getString(R.string.ink); isClickable=true}
+    fun bind(book:Book,next:Page,p:Prefs,fit:Int,selection:Set<String>){
+        val refresh=selection!=ids||page!==next
+        prefs=p
+        if(page!==next){
+            val reset=page.id!=next.id
+            if(reset)cancelStroke()
+            w=book.width;h=book.height
+            page=next
+            if(reset)fitWidth()
+            traces.keys.retainAll(page.lines.mapTo(hashSetOf()){it.id})
+            sources.keys.retainAll(traces.keys)
+            dirty=true
+            frame=Picture().apply{
+                val c=beginRecording(w.toInt(),h.toInt())
+                drawPaper(c,w,h,page.paper)
+                page.lines.forEach{line->
+                    if(sources[line.id]!==line){
+                        traces[line.id]=line.render()
+                        sources[line.id]=line
+                    }
+                    traces.getValue(line.id).draw(c)
+                }
+                endRecording()
+            }
+            invalidate()
+        }
+        if(refresh){
+            ids=selection
+            selectedBox=next.lines.selectedBounds(ids)
+            refreshHandles()
+            invalidate()
+        }
+        if(fitKey!=fit){fitKey=fit;fitWidth()}
+    }
+    override fun onSizeChanged(width:Int,height:Int,oldw:Int,oldh:Int)=fitWidth()
+    var zoomChanged:(Int)->Unit={}
+    fun zoomBy(factor:Float){
+        if(factor==0f){fitWidth();return}
+        val s=(transform.scale*factor).coerceIn(fitScale()*.35f,fitScale()*6)
+        position(s,width/2f-transform.x(width/2f)*s,height/2f-transform.y(height/2f)*s)
+    }
+    private fun fitScale()=max(.05f,(width-2*margin)/w)
+    private fun fitWidth(){position(fitScale(),margin,margin)}
+    private fun position(s:Float,x:Float,y:Float){
+        fun clamp(v:Float,extent:Float,limit:Int)=if(extent+2*margin<=limit)(limit-extent)/2 else v.coerceIn(limit-extent-margin,margin)
+        transform=Transform(s,clamp(x,w*s,width),clamp(y,h*s,height))
+        refreshHandles()
+        zoomChanged((100*s/fitScale()).roundToInt())
+        invalidate()
+    }
+    override fun onDraw(canvas:Canvas){
+        super.onDraw(canvas)
+        canvas.save()
+        canvas.translate(transform.left,transform.top)
+        canvas.scale(transform.scale,transform.scale)
+        canvas.drawRect(0f,0f,w,h,shadow)
+        canvas.clipRect(0f,0f,w,h)
+        if(removed.isEmpty()&&motion==null){
+            if(android.os.Build.VERSION.SDK_INT>=29 && canvas.isHardwareAccelerated){
+                checkNotNull(layer).draw(canvas,frame,dirty)
+                dirty=false
+            }else canvas.drawPicture(frame)
+        }
+        else {
+            drawPaper(canvas,w,h,page.paper)
+            for(item in page.lines){
+                if(item.id in removed)continue
+                canvas.save()
+                if(item.id in ids)motion?.let{canvas.applyMotion(it)}
+                traces[item.id]?.draw(canvas)
+                canvas.restore()
+            }
+        }
+        preview?.draw(canvas)?:trace?.draw(canvas)
+        if(prefs.mode==Mode.Lasso){
+            canvas.save()
+            motion?.let{canvas.applyMotion(it)}
+            handles?.draw(canvas)
+            canvas.restore()
+            if(pointer>=0&&drag==null)canvas.drawPath(polygon,selectionPaint)
+        }
+        if(brush.mode==Mode.Ink&&brush.tool==Tool.Eraser)samples.lastOrNull()?.let{canvas.drawCircle(it.x,it.y,brush.width/2,ring)}
+        canvas.restore()
+    }
+    private fun cancelStroke(){
+        generation++
+        pending?.cancel()
+        removeCallbacks(recognize)
+        anchor=null;candidate=null;preview=null
+        drag=null;motion=null;polygon.rewind();lastVertex=null;vertices.clear()
+        pointer=-1;trace=null;samples.clear();removed.clear();invalidate()
+    }
+    private fun add(e:MotionEvent,i:Int,j:Int){
+        fun axis(axis:Int)=if(j<0)e.getAxisValue(axis,i) else e.getHistoricalAxisValue(axis,i,j)
+        val p=axis(MotionEvent.AXIS_PRESSURE)
+        val q=Sample(transform.x(axis(MotionEvent.AXIS_X)),transform.y(axis(MotionEvent.AXIS_Y)),
+            if(stylus&&brush.pressure&&p>0)p else .55f,
+            if(j<0)e.eventTime else e.getHistoricalEventTime(j),axis(MotionEvent.AXIS_TILT))
+        if(brush.mode==Mode.Shapes){
+            if(samples.isNotEmpty())previewFigure(manual(brush.shape,samples.first(),q))
+        }else if(brush.mode==Mode.Lasso){
+            if(samples.isEmpty()){
+                drag=handles?.begin(q)
+                selectionPaint.strokeWidth=unit*1.6f
+                selectionPaint.pathEffect=DashPathEffect(floatArrayOf(unit*5,unit*4),0f)
+                polygon.moveTo(q.x,q.y)
+                vertices+=q;lastVertex=q
+            }else if(drag!=null)motion=drag!!.motion(q)
+            else if(q.distance(lastVertex!!)>unit*1.5f){
+                polygon.lineTo(q.x,q.y)
+                vertices+=q;lastVertex=q
+            }
+        }else if(brush.tool==Tool.Eraser){
+            val prev=samples.lastOrNull()?:q
+            for(line in page.lines)if(line.id !in removed&&line.hit(prev,q,brush.width/2))removed.add(line.id)
+        }else {trace?.append(q);watch(q)}
+        samples.add(q)
+    }
+    private fun gesture(e:MotionEvent){
+        val n=e.pointerCount
+        val x=(e.x+e.getX(min(1,n-1)))/2
+        val y=(e.y+e.getY(min(1,n-1)))/2
+        val d=if(n>1)hypot(e.x-e.getX(1),e.y-e.getY(1)) else 0f
+        if(n==fingers&&e.actionMasked==MotionEvent.ACTION_MOVE){
+            val s=if(span>1f)(transform.scale*d/span).coerceIn(fitScale()*.35f,fitScale()*6) else transform.scale
+            position(s,x-transform.x(px)*s,y-transform.y(py)*s)
+        }
+        fingers=n;px=x;py=y;span=d
+    }
+    override fun performClick():Boolean=super.performClick()
+    override fun onTouchEvent(e:MotionEvent):Boolean{
+        val action=e.actionMasked
+        val i=e.actionIndex
+        val type=e.getToolType(i)
+        val pen=type==MotionEvent.TOOL_TYPE_STYLUS||type==MotionEvent.TOOL_TYPE_ERASER
+        if(action==MotionEvent.ACTION_CANCEL){cancelStroke();fingers=0;return true}
+        if(action==MotionEvent.ACTION_DOWN||action==MotionEvent.ACTION_POINTER_DOWN){
+            if(pointer>=0&&stylus)return true
+            cancelStroke()
+            fingers=0
+            if((pen||(prefs.finger&&e.pointerCount==1)) && (prefs.mode==Mode.Lasso ||
+                (transform.x(e.getX(i)) in 0f..w && transform.y(e.getY(i)) in 0f..h))){
+                pointer=e.getPointerId(i);stylus=pen
+                brush=if(type==MotionEvent.TOOL_TYPE_ERASER)prefs.copy(tool=Tool.Eraser,mode=Mode.Ink) else prefs
+                opacity=when(brush.tool){Tool.Marker->82;Tool.Pencil->150;else->255}
+                if(brush.mode==Mode.Ink&&brush.tool!=Tool.Eraser)trace=Trace(brush.tool,brush.current,brush.width,opacity)
+                requestUnbufferedDispatch(e)
+                add(e,i,-1)
+            }else gesture(e)
+        }else if(pointer<0)gesture(e)
+        else if(action==MotionEvent.ACTION_MOVE){
+            val index=e.findPointerIndex(pointer)
+            if(index<0)cancelStroke() else for(j in 0..e.historySize)add(e,index,if(j==e.historySize)-1 else j)
+        }else if((action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP)&&e.getPointerId(i)==pointer){
+            if(android.os.Build.VERSION.SDK_INT<33||e.flags and MotionEvent.FLAG_CANCELED==0){
+                add(e,i,-1)
+                if(brush.mode==Mode.Lasso){
+                    val start=samples.first()
+                    val end=samples.last()
+                    if(drag!=null){
+                        if(start.distance(end)>unit)motion?.let{move(ids,it)}
+                    }else{
+                        polygon.close()
+                        choose(if(samples.all{start.distance(it)<5*unit})pick(page.lines,start,7*unit)
+                            else lasso(page.lines,vertices))
+                    }
+                    cancelStroke(); fingers=0
+                    return true
+                }
+                if(brush.mode==Mode.Shapes){
+                    candidate?.takeIf{it.w>3f && (it.kind==Kind.Segment||it.h>3f)}?.let{commit(it,emptySet(),null)}
+                    cancelStroke(); fingers=0
+                    return true
+                }
+                val line=trace?.let{Line(brush.tool,brush.current,brush.width,opacity,samples.toList())}
+                if(line!=null&&candidate==null){
+                    trace!!.finish()
+                    traces[line.id]=Rendered(trace!!::draw)
+                    sources[line.id]=line
+                }
+                if(samples.size<=2)performClick()
+                commit(candidate?:line,removed.toSet(),if(candidate!=null)line else null)
+            }
+            cancelStroke();fingers=0
+        }
+        invalidate()
+        return true
+    }
+}
+
+
+
+
