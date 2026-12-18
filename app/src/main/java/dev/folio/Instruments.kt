@@ -21,48 +21,56 @@ import androidx.compose.ui.unit.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.PathParser
 
-// Instrument silhouettes share a 32 x 40 viewport. The nib and band use the actual ink.
-private val silhouettes=listOf(
-    "M12 37L10 30V8Q10 5 13 5H19Q22 5 22 8V30L20 37Z M13 5V2H19V5",
-    "M9 38V28L6 21L16 2L26 21L23 28V38Z",
-    "M10 37V15L16 2L22 15V37Z",
-    "M6 38V19L10 15V8L22 3V15L26 19V38Z",
-    "M6 36V12Q6 6 12 6H20Q26 6 26 12V36Z"
+// Layered instruments in a 36 x 64 viewport, lit from the left.
+private val bodies=listOf(
+    "M11 68V22L15 9H21L25 22V68Z",
+    "M10 68V36L7 24L18 2L29 24L26 36V68Z",
+    "M10 68V20L18 2L26 20V68Z",
+    "M6 68V29L11 21V12L25 5V21L30 29V68Z",
+    "M7 51V17Q7 11 13 11H23Q29 11 29 17V51Q29 56 24 56H12Q7 56 7 51Z"
 )
-private val details=listOf(
-    "M11 14H21M11 18H21M19 22V31",
-    "M16 4V17M18 18A2 2 0 1 1 14 18A2 2 0 1 1 18 18M10 27H22",
-    "M10 15L13 18L16 15L19 18L22 15M13 18V36M19 18V36",
-    "M10 15H22M7 21H25",
-    "M7 18H25M7 31H25"
+private val seams=listOf(
+    "M11 23H25M11 26H25M11 45H25M11 48H25M14 30V42",
+    "M18 3V21M10 34H26M10 38H26M10 42H26M14 46V66",
+    "M10 20L14 17L18 20L22 17L26 20M14 17V68M22 17V68",
+    "M11 21H25M6 29H30M6 34H30",
+    "M7 32H29M7 47H29"
 )
-private val bands=listOf("M11 23H21V29H11Z","M10 30H22V37H10Z","M11 29H21V36H11ZM14 8L16 3L18 8Z",
-    "M11 9L21 5V14H11ZM7 26H25V33H7Z","M7 18H25V30H7Z")
+private val inserts=listOf("M15 10L17 3H19L21 10Z","M10 39H26V68H10Z","M10 20L14 17L18 20L22 17L26 20V68H10Z",
+    "M11 12L25 5V21H11ZM6 34H30V68H6Z","M7 32H29V47H7Z")
 
 @Composable fun Instrument(tool:Tool,p:Prefs,click:()->Unit){
     val i=tool.ordinal
-    val paths=remember(tool){listOf(silhouettes[i],details[i],bands[i]).map{PathParser().parsePathString(it).toPath()}}
+    val paths=remember(tool){listOf(bodies[i],seams[i],inserts[i]).map{PathParser().parsePathString(it).toPath()}}
     val active=p.mode==Mode.Ink&&p.tool==tool
     val desc=s(toolNames[i])
-    val tint=when(tool){
-        Tool.Marker->Color(p.highlight)
-        Tool.Eraser->Color(0xffc7a69f)
-        else->Color(p.copy(tool=tool).current)
-    }
-    val rise by androidx.compose.animation.core.animateDpAsState(if(active)(-1).dp else 1.dp)
-    Box(Modifier.size(48.dp).clip(round).background(if(active)colors.primaryContainer else Color.Transparent).semantics{contentDescription=desc;selected=active}
-        .clickable(role=Role.Button,onClick=click),Alignment.Center){
-        Canvas(Modifier.offset{IntOffset(0,rise.roundToPx())}.size(26.dp,33.dp).rotate(when(tool){Tool.Ball,Tool.Pencil->-137f;Tool.Eraser->38f;else->0f})){
-            scale(size.width/32f,pivot=Offset.Zero){
-                val edge=Color(0xff303446)
-                drawPath(paths[0],if(tool==Tool.Pencil)Color(0xffebcc9d) else Color(0xffeef0f2))
-                drawPath(paths[2],tint)
-                drawPath(paths[0],Brush.horizontalGradient(listOf(Color.Black.copy(.13f),Color.Transparent,Color.White.copy(.18f)),6f,26f))
-                drawPath(paths[0],edge,style=Stroke(1.4f,join=StrokeJoin.Round))
-                drawPath(paths[1],edge,style=Stroke(1.2f,cap=StrokeCap.Round))
+    val ink=Color(p.copy(tool=tool).current)
+    val rise by androidx.compose.animation.core.animateDpAsState(if(active)0.dp else 7.dp,androidx.compose.animation.core.tween(160))
+    Box(Modifier.size(58.dp,62.dp).clip(RoundedCornerShape(22.dp)).background(if(active)colors.primaryContainer else Color.Transparent)
+        .semantics{contentDescription=desc;selected=active}.clickable(role=Role.Button,onClick=click),Alignment.TopCenter){
+        Canvas(Modifier.offset{IntOffset(0,rise.roundToPx())}.size(36.dp,64.dp).rotate(when(tool){
+            Tool.Pen->0f;Tool.Eraser->32f;Tool.Marker->16f;else->23f
+        })){
+            scale(size.width/36f,pivot=Offset.Zero){
+                val edge=Color(0xff191e2c)
+                val metal=Brush.horizontalGradient(listOf(Color(0xff75869b),Color.White,Color(0xffccd5e0),Color.White,Color(0xff6d7782)),6f,30f)
+                val gloss=Brush.horizontalGradient(listOf(Color.Black.copy(.35f),Color.Transparent,Color.White.copy(.52f),Color.Transparent,Color.Black.copy(.34f)),7f,29f)
+                if(tool==Tool.Pencil)drawPath(paths[0],Color(0xfff4d0a1)) else drawPath(paths[0],metal)
+                if(tool==Tool.Ball)drawRect(edge,Offset(11f,26f),androidx.compose.ui.geometry.Size(14f,19f))
+                drawPath(paths[2],when(tool){
+                    Tool.Eraser->if(p.partial)Color(0xff9ed7fa) else Color(0xffffb1be)
+                    Tool.Pencil->Color(0xffffb525)
+                    else->ink
+                })
+                drawPath(paths[2],gloss)
+                if(tool==Tool.Pen)drawCircle(edge,2.1f,Offset(18f,21f))
+                if(tool==Tool.Pencil)drawPath(Path().apply{moveTo(15f,9f);lineTo(18f,2f);lineTo(21f,9f);close()},edge)
+                drawPath(paths[0],edge,style=Stroke(1.05f,join=StrokeJoin.Round))
+                drawPath(paths[1],edge.copy(.82f),style=Stroke(.9f,cap=StrokeCap.Round))
+                if(tool==Tool.Ball)drawLine(Color.White.copy(.7f),Offset(14f,28f),Offset(14f,42f),1.4f)
             }
         }
-        if(active)Box(Modifier.align(Alignment.BottomCenter).padding(bottom=3.dp).size(4.dp).background(colors.primary,CircleShape))
+        if(active)Box(Modifier.align(Alignment.BottomEnd).padding(10.dp).size(6.dp).background(brand,CircleShape))
     }
 }
 @Composable fun Rule()=VerticalDivider(Modifier.height(24.dp).padding(horizontal=5.dp),color=colors.outlineVariant)
@@ -71,7 +79,7 @@ private val bands=listOf("M11 23H21V29H11Z","M10 30H22V37H10Z","M11 29H21V36H11Z
 val shapeNames=listOf(R.string.segment,R.string.rectangle,R.string.square,R.string.circle,R.string.ellipse,R.string.triangle,R.string.arrow,R.string.diamond,R.string.rounded,R.string.hexagon)
 
 @Composable fun ShapePalette(p:Prefs,save:(Prefs)->Unit,close:()->Unit){
-    Popover(close,398.dp){
+    Popover(close,318.dp){
         Text(s(R.string.shapes),Modifier.padding(8.dp),style=toolbarLabel)
         Kind.entries.chunked(5).forEach{group->
             Row{
@@ -81,9 +89,9 @@ val shapeNames=listOf(R.string.segment,R.string.rectangle,R.string.square,R.stri
                         .selectableRow(active){
                             save(p.copy(mode=Mode.Shapes,shape=k,tool=if(p.tool==Tool.Eraser)Tool.Ball else p.tool))
                             close()
-                        }.padding(vertical=10.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                        }.padding(vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         IconLine(shapeIcons[k.ordinal],size=26)
-                        Text(s(shapeNames[k.ordinal]),Modifier.padding(top=6.dp),style=meta,maxLines=2)
+                        Text(s(shapeNames[k.ordinal]),Modifier.padding(top=3.dp),style=meta.copy(fontSize=10.sp),maxLines=1,overflow=TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -93,8 +101,8 @@ val shapeNames=listOf(R.string.segment,R.string.rectangle,R.string.square,R.stri
         val ink=if(p.tool==Tool.Eraser)p.copy(tool=Tool.Ball) else p
         val inks=(listOf(ink.current)+ink.favorites+palette).distinct().take(5)
         Swatches(inks.map{Color(it)},0){save(ink.paint(inks[it]))}
+        Text(s(R.string.fill),style=meta)
         Row(verticalAlignment=Alignment.CenterVertically){
-            Text(s(R.string.fill),Modifier.padding(6.dp),style=meta)
             val fills=listOf(0xffc7dae7,0xffcce5d8,0xfff5dfb1,0xffebc3b9,0xffd9cfeb).map{it.toInt()}
             Row(Modifier.horizontalScroll(rememberScrollState())){
                 Action(Glyph.Close,R.string.nofill,p.shapeFill==null){save(p.copy(shapeFill=null))}
@@ -106,16 +114,19 @@ val shapeNames=listOf(R.string.segment,R.string.rectangle,R.string.square,R.stri
     }
 }
 
-@Composable fun Toolbar(p:Prefs,save:(Prefs)->Unit,show:(Int)->Unit){
+@Composable fun Toolbar(p:Prefs,save:(Prefs)->Unit){
     var menu by remember{mutableIntStateOf(0)}
     fun close(){menu=0}
-    Row(Modifier.glass(CircleShape).horizontalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=6.dp),
+    Row(Modifier.glass(CircleShape).horizontalScroll(rememberScrollState()).padding(horizontal=14.dp,vertical=4.dp),
         verticalAlignment=Alignment.CenterVertically){
         Tool.entries.forEach{t->
             if(t==Tool.Eraser)Rule()
-            Instrument(t,p){
-                if(p.mode==Mode.Ink&&p.tool==t)show(R.string.width)
-                else save(p.copy(tool=t,mode=Mode.Ink))
+            Box{
+                Instrument(t,p){
+                    if(p.mode==Mode.Ink&&p.tool==t)menu=R.string.width
+                    else save(p.copy(tool=t,mode=Mode.Ink))
+                }
+                if(menu==R.string.width&&p.tool==t)Popover(::close,318.dp){ToolPanel(p,save,::close)}
             }
         }
         Action(Glyph.Lasso,R.string.lasso,p.mode==Mode.Lasso){save(p.copy(mode=Mode.Lasso))}
@@ -138,11 +149,14 @@ val shapeNames=listOf(R.string.segment,R.string.rectangle,R.string.square,R.stri
                 val quick=s(R.string.quick)
                 (p.favorites+p.recent+listOf(palette[0],palette[2],palette[3],palette[4],palette[5])).distinct()
                     .filter{it!=p.current}.take(4).forEachIndexed{i,c->
-                        Box(Modifier.size(43.dp,48.dp).clip(round).semantics{contentDescription="$quick ${i+1}"}
-                            .clickable{save(p.paint(c))}.padding(9.dp,12.dp).background(Color(c),CircleShape).border(.6.dp,Color.Gray.copy(.25f),CircleShape))
+                        Box(Modifier.size(48.dp,48.dp).clip(round).semantics{contentDescription="$quick ${i+1}"}
+                            .clickable{save(p.paint(c))}.padding(10.dp).background(Color(c),CircleShape).border(.6.dp,Color.Gray.copy(.25f),CircleShape))
                     }
             }
-            Action(Glyph.Wave,R.string.width){show(R.string.width)}
+            Box{
+                Action(Glyph.More,R.string.width){menu=R.string.details}
+                if(menu==R.string.details)Popover(::close,318.dp){ToolPanel(p,save,::close)}
+            }
         }
     }
 }

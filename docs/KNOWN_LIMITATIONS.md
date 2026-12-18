@@ -1,3 +1,13 @@
+# Límites de 0.4.0
+
+- Lápiz, palma, latencia, tasa de refresco y sesiones largas en Xiaomi Pad 6 pendientes. La prioridad de la punta depende de los tipos de puntero que exponga Android. Pendientes TalkBack, escalas grandes y multiventana en hardware.
+- La pausa reconoce seis clases de un trazo. Una O con pausa puede parecer un círculo. La flecha se inserta manualmente. El subrayador no dispara reconocimiento.
+- La edición se limita a una hoja por gesto. Las figuras permanecen vectoriales y la goma parcial elimina figuras completas. La selección escala uniformemente. Las miniaturas pueden tardar al abrir páginas densas. La duplicación de un cuaderno resuelve todo su contenido temporalmente.
+- La caché de páginas se reduce al terminar las escrituras. La cola asíncrona no protege contra el cierre forzoso durante una transacción pendiente. La navegación es directa sin inercia. No hay desenfoque continuo.
+- Refine, OCR, sincronización, importación y exportación no forman parte de esta entrega.
+
+## Histórico
+
 # Límites de 0.2.1
 
 - Pendiente reproducir la pausa con lápiz y dedo en Xiaomi Pad 6. El reconocimiento local admite un trazo y seis categorías. Letras geométricas e irregularidades pueden dar falsos positivos o negativos. Flecha, rombo, rectángulo redondeado y hexágono son de inserción manual.

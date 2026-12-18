@@ -23,15 +23,18 @@ object Space {
     val xs=4.dp;val sm=8.dp;val md=12.dp;val lg=16.dp
     val xl=20.dp;val inset=24.dp;val section=32.dp;val edge=40.dp
 }
-val display=TextStyle(fontSize=38.sp,lineHeight=44.sp,fontWeight=FontWeight.Bold,letterSpacing=(-1.5).sp)
-val bodyText=TextStyle(fontSize=16.sp,lineHeight=22.sp)
+private val inter=FontFamily(*listOf(FontWeight.Normal,FontWeight.Medium,FontWeight.SemiBold,FontWeight.Bold).map{
+    Font(R.font.inter,weight=it,variationSettings=FontVariation.Settings(FontVariation.weight(it.weight)))
+}.toTypedArray())
+val display=TextStyle(fontFamily=inter,fontSize=34.sp,lineHeight=44.sp,fontWeight=FontWeight.SemiBold,letterSpacing=(-1.5).sp)
+val bodyText=TextStyle(fontFamily=inter,fontSize=16.sp,lineHeight=22.sp)
 val secondaryText=bodyText.copy(fontSize=14.sp)
-val toolbarLabel=TextStyle(fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+val toolbarLabel=TextStyle(fontFamily=inter,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
 val settingsLabel=bodyText.copy(fontWeight=FontWeight.Medium)
 val cardShape=RoundedCornerShape(18.dp)
 val floatShape=RoundedCornerShape(26.dp)
 val smallShape=RoundedCornerShape(9.dp)
-val islandColor=Color(0xff202024)
+val islandColor=Color(0xff161618)
 val success=Color(0xff34c759)
 val intelligence=Color(0xffbfabff)
 val brand=Color(0xff007aff)
@@ -40,32 +43,32 @@ val gap = Space.md
 val round = RoundedCornerShape(13.dp)
 val lift = 7.dp
 const val fadeMs = 180
-val title = TextStyle(fontSize=32.sp,fontWeight=FontWeight.Bold,letterSpacing=(-1).sp)
-val heading = TextStyle(fontSize=18.sp,fontWeight=FontWeight.SemiBold)
-val label = TextStyle(fontSize=15.sp,fontWeight=FontWeight.Medium)
-val meta = TextStyle(fontSize=13.sp)
+val title = TextStyle(fontFamily=inter,fontSize=28.sp,fontWeight=FontWeight.SemiBold,letterSpacing=(-1).sp)
+val heading = TextStyle(fontFamily=inter,fontSize=20.sp,fontWeight=FontWeight.SemiBold)
+val label = TextStyle(fontFamily=inter,fontSize=15.sp,fontWeight=FontWeight.Medium)
+val meta = TextStyle(fontFamily=inter,fontSize=13.sp)
 val colors @Composable get() = MaterialTheme.colorScheme
 @Composable fun Theme(dark:Boolean, content:@Composable ()->Unit){
     val fg=Color(if(dark) 0xfff5f5f7 else 0xff1d1d1f)
     val scheme=(if(dark) darkColorScheme() else lightColorScheme()).copy(
         background=Color(if(dark) 0xff111113 else 0xfff5f5f7),
-        surface=Color(if(dark) 0xff202024 else 0xffffffff),
-        surfaceVariant=Color(if(dark) 0xff1c1c20 else 0xffebebf0),
-        surfaceContainer=Color(if(dark)0xff18181c else 0xfff0f0f4),
+        surface=Color(if(dark) 0xff222225 else 0xffffffff),
+        surfaceVariant=Color(if(dark) 0xff2c2c30 else 0xffebebf0),
+        surfaceContainer=Color(if(dark)0xff171719 else 0xfff2f2f5),
         surfaceContainerLow=Color(if(dark)0xff29292e else 0xfff8f8fa),
         outline=Color(if(dark)0xff3c3c42 else 0xffdcdce2),
         primaryContainer=Color(if(dark)0xff173552 else 0xffe8f2ff),
         error=Color(if(dark)0xffff817c else 0xffc42f29),
         onSurface=fg,onBackground=fg,
         onSurfaceVariant=Color(if(dark) 0xffb7b7c0 else 0xff626571),
-        primary=Color(if(dark) 0xff75b7ff else 0xff0665ce),
+        primary=Color(if(dark) 0xff409cff else 0xff0665ce),
         outlineVariant=Color(if(dark) 0xff35353b else 0xffe5e5ea))
-    MaterialTheme(colorScheme=scheme){ CompositionLocalProvider(LocalContentColor provides fg,content=content) }
+    MaterialTheme(colorScheme=scheme){ CompositionLocalProvider(LocalContentColor provides fg){ProvideTextStyle(bodyText,content)} }
 }
 @Composable fun s(id:Int)=stringResource(id)
 
 enum class Glyph(val path:String){
-    Home("M3 11L12 3L21 11V21H15V14H9V21H3Z"), Next("M9 5L16 12L9 19"),
+    Home("M2 11L12 2L22 11M4 10V19Q4 21 6 21H10V14H14V21H18Q20 21 20 19V10"), Next("M9 5L16 12L9 19"),
     Scan("M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15M8 12H16"),
     Wave("M2 15Q7 4 12 12T22 9"),
     Minus("M5 12H19"), Fit("M3 5V19M21 5V19M6 12H18M9 9L6 12L9 15M15 9L18 12L15 15"),
@@ -86,12 +89,12 @@ enum class Glyph(val path:String){
     Clock("M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L16 14"),
     Star("M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z"),
     Folder("M3 6Q3 4 5 4H10L13 7H19Q21 7 21 9V18Q21 20 19 20H5Q3 20 3 18Z"),
-    Settings("M3 7H8M12 7H21M3 17H13M17 17H21M12 7A2 2 0 1 1 8 7A2 2 0 1 1 12 7M17 17A2 2 0 1 1 13 17A2 2 0 1 1 17 17"),
+    Settings("M10 2H14L15 5L17 6L20 5L22 9L20 11V13L22 15L20 19L17 18L15 19L14 22H10L9 19L7 18L4 19L2 15L4 13V11L2 9L4 5L7 6L9 5ZM16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12"),
     Search("M16 10A6 6 0 1 1 4 10A6 6 0 1 1 16 10M15 15L21 21"),
     Sort("M3 6H14M3 12H11M3 18H8M18 5V19L14 15M18 19L21 15"),
     Grid("M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z"),
-    ListRows("M4 6H20M4 12H20M4 18H20"),
-    Panel("M3 4H21V20H3ZM9 4V20"),
+    ListRows("M3 6H4M8 6H21M3 12H4M8 12H21M3 18H4M8 18H21"),
+    Panel("M6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17V7Q3 4 6 4ZM10 4V20"),
     More("M5 12h.3M12 12h.3M19 12h.3"),
     Undo("M9 5L4 10L9 15M5 10H15Q21 10 20 16Q19 19 15 19H12"),
     Redo("M15 5L20 10L15 15M19 10H9Q3 10 4 16Q5 19 9 19H12"),
@@ -103,11 +106,11 @@ enum class Glyph(val path:String){
     Width("M4 7H20M4 12H20M4 17H20M4 18H20M4 16H20"),
     Check("M4 12L10 18L20 6")
 }
-@Composable fun IconLine(g:Glyph,tint:Color=LocalContentColor.current,size:Int=21){
+@Composable fun IconLine(g:Glyph,tint:Color=LocalContentColor.current,size:Int=23){
     val path=remember(g){androidx.compose.ui.graphics.vector.PathParser().parsePathString(g.path).toPath()}
     Canvas(Modifier.size(size.dp)){
         scale(this.size.width/24f,pivot=androidx.compose.ui.geometry.Offset.Zero){
-            drawPath(path,tint,style=Stroke(if(g==Glyph.More) 3.6f else 1.8f,cap=StrokeCap.Round,join=StrokeJoin.Round))
+            drawPath(path,tint,style=Stroke(if(g==Glyph.More) 3.6f else 1.65f,pathEffect=if(g==Glyph.Lasso)PathEffect.dashPathEffect(floatArrayOf(3f,3f)) else null,cap=StrokeCap.Round,join=StrokeJoin.Round))
         }
     }
 }
@@ -123,7 +126,7 @@ enum class Glyph(val path:String){
 @Composable fun Pill(text:String,primary:Boolean=false,enabled:Boolean=true,click:()->Unit){
     Box(Modifier.heightIn(min=48.dp).alpha(if(enabled)1f else .4f).clip(round)
         .clickable(enabled=enabled,role=Role.Button,onClick=click),Alignment.Center){
-        Text(text,Modifier.background(if(primary)actionBlue else colors.surfaceVariant,CircleShape).padding(16.dp,11.dp),
+        Text(text,Modifier.background(if(primary)Brush.verticalGradient(listOf(brand,Color(0xff075ad9))) else Brush.verticalGradient(listOf(colors.surfaceVariant,colors.surfaceVariant)),CircleShape).padding(21.dp,12.dp),
             color=if(primary) Color.White else colors.onSurface,style=label,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
@@ -136,6 +139,7 @@ enum class Glyph(val path:String){
 }
 @Composable fun Sheet(name:String,close:()->Unit,body:@Composable ColumnScope.()->Unit){
     androidx.compose.ui.window.Dialog(close){
+        GentleDim()
         Column(Modifier.widthIn(max=480.dp).background(colors.surface,RoundedCornerShape(24.dp))
             .verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(gap)){
             Text(name,style=heading)

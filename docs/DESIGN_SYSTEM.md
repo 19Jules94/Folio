@@ -1,11 +1,9 @@
-# Folio Design System · 0.2.1
+# Folio Craft · 0.4.0
 
-Design.kt define escala de 4–40 dp, radios de 9, 13, 18 y 26 dp y cápsulas completas. Display 38 sp, título 32, sección 18, cuerpo 16, etiquetas 14–15 y metadatos 13. Sans del sistema y serif en portadas. Los vectores se dibujan en Folio.
+Inter variable se empaqueta en res/font con pesos 400, 500, 600 y 700. Procede de [Google Fonts](https://github.com/google/fonts/tree/main/ofl/inter). La licencia OFL está en assets y en Ajustes. Display 34 sp, pantalla 28, sección 20, cabecera de editor 17, cuerpo 16 y metadatos 12–14. Portada clásica con serif. Espaciado de 4 a 40 dp y botones de iconos de 48 dp.
 
-El fondo claro #F5F5F7 y el lienzo #F0F0F4 enmarcan el papel. El tema oscuro usa #111113 y #18181C, con superficies #202024. El azul de marca #007AFF se oscurece para texto sobre claro y se aclara sobre oscuro. El documento conserva papel y tinta. Folio Glass combina opacidad alta, contorno fino y elevación de 7 dp, sin filtros de desenfoque sobre el lienzo.
+Workspace integra el panel desde 740 dp. Las portadas usan vectores procedurales. Las miniaturas de papel amplían un fragmento del patrón. Ajustes usa dos columnas a partir de 670 dp útiles. Los paneles y la biblioteca emplean capas translúcidas con sombra difusa. El tema oscuro conserva los colores del papel.
 
-El Dock flota abajo o arriba según Ajustes. Se desplaza horizontalmente en ventanas estrechas. Tocar el instrumento activo abre grosor, opacidad y colores en la Island. Los números de grosor están expresados en unidades del documento. Los colores recientes se complementan con hasta cuatro favoritos. La muestra activa abre el color personalizado. El selector de formas y los menús se anclan con AnchorPosition y se cierran al tocar fuera.
+El Dock dibuja instrumentos en un espacio de 36 × 64 con cuerpo, inserciones y detalles. La selección los eleva 7 dp en 160 ms. Un segundo toque abre propiedades en un popover. La tinta y las figuras conservan controles separados. El menú de selección se sitúa debajo o encima del objeto según el espacio.
 
-La Island prioriza error, detección, herramienta, aviso de conversión fallida, selección y finalmente guardado. Se oculta en reposo. El progreso aparece tras 400 ms de espera y la confirmación solo tras completar la transacción más reciente. La cola reintenta automáticamente y permite adelantar el reintento. Los efectos de Compose cancelan las transiciones al salir. En pantallas estrechas la cápsula baja para no tapar la cabecera.
-
-Workspace mantiene su panel lateral desde 740 dp. El editor usa tira horizontal de páginas por debajo de 700 dp. Portadas y miniaturas se dibujan desde datos del documento. Las muestras del selector amplían un fragmento del papel para hacer visible el patrón. Las seis referencias se interpretan mediante controles reales. Refine y el contenido manuscrito de las referencias no se simulan.
+Island queda oculta en reposo y durante los guardados. Prioriza error, aviso, detección, proceso y éxito de conversión manual. La ventana entre anuncios de detección es de 2,2 s y la previsualización sigue activa. Compose controla las transiciones de paneles y la entrada de pantalla. No hay filtros continuos sobre la tinta.

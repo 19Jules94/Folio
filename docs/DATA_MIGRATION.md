@@ -1,3 +1,7 @@
+# Actualización a 0.4.0
+
+Room conserva su versión 1 y las páginas continúan en revisión 2. El índice admite posición opcional, preferencias de pausa, suavizado, borrado y creación de páginas. Los valores ausentes reciben los predeterminados. La marca temporal de página sin cargar se excluye de la serialización. Los estilos de portadas conservan su índice y actualizan la ilustración. Se mantienen los rellenos elegidos en documentos previos. No instalar una versión más antigua sobre documentos actualizados.
+
 # Actualización local a 0.2.1
 
 Se mantiene Room 1 y el formato de página 2. readIndex conserva campos antiguos mediante los valores por defecto de Kotlin Serialization. Si falta historial de visitas, no se propone reanudar hasta abrir un documento. Un UUID de última página inexistente se descarta. Los nuevos colores de pluma y lápiz heredan el color anterior hasta personalizarlos. La papelera es una marca del índice y conserva los bloques hasta confirmar el borrado definitivo. Las plantillas 5–7 y las cuatro clases nuevas requieren 0.2.1 para su lectura correcta. No retroceder de versión.

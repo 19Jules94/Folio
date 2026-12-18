@@ -1,3 +1,15 @@
+# 0.4.0 · Craft & Ink · 17 diciembre 2026
+
+Estado inicial f398c4f. assembleDebug y test con --rerun-tasks correctos. Se conservaron Kotlin 2.4.21, AGP 9.5.3, Gradle 9.8.1, Room 2.8.5, SDK 37.2 y Compose BOM 2026.12.00. Inter local bajo OFL. Sin bibliotecas nuevas.
+
+El primer incremento dio un error de receptor de maxWidth, corregido con ámbito explícito. Las pruebas nuevas de creación y reintento fallaron inicialmente por recorrido insuficiente y por contar una actualización idéntica. Se separó llegar al final de tirar para crear y se verificó la deduplicación. La revisión de capturas reveló desbordamiento de la cabecera con zoom, recorte de colores y una prueba de tema sin cambio efectivo. Se corrigieron y se repitió la suite.
+
+Verificación final con gradlew.bat assembleDebug assembleDebugAndroidTest test lint. 46 pruebas JVM correctas y 12 de Android correctas en 60,985 s con am instrument. Lint con 0 errores y 9 avisos (4 de versiones, 3 de KTX, copia de seguridad y calificador de recursos). FolioTablet 36.1, GPU host. Actualización install -r desde 0.2.1, con incrementos de desarrollo. Se revisó Atlas en ambos sentidos y la suite usa datos aislados. Emulador apagado al finalizar.
+
+Una muestra de arranque en frío de 1381 ms y gfxinfo durante dos toques sobre los controles de zoom. De 103 fotogramas, 4 lentos (12 por criterio antiguo), p50 17 ms y p95 25 ms. No mide la latencia de escritura.
+
+APK debug en app/build/outputs/apk/debug/app-debug.apk de 15 026 904 bytes. aapt confirmó dev.folio 0.4.0 (4). apksigner verificó firma v2 y certificado idéntico a 0.2.1. SHA-256 del APK `0D80090DADE58B60EE1D34EA1FB9B330A4ACC12EC527ADADC2D4A342DC641A43`.
+
 # Folio 0.2.1 · 17 diciembre 2026
 
 La línea base 0.2.0 pasó assembleDebug y test con --rerun-tasks (32 pruebas). Sin cambios de dependencias. Se corrigieron errores de lint de localización e indentación. Verificación final con `gradlew.bat assembleDebug assembleDebugAndroidTest test lint` correcta. 40 pruebas JVM y 7 instrumentadas correctas. Lint con cero errores y ocho avisos (cuatro de versiones, copia de seguridad, calificador de recursos y dos sugerencias de Canvas).

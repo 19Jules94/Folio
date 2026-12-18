@@ -10,9 +10,17 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : androidx.activity.ComponentActivity(){
+    override fun onStop(){
+        // The IO writer outlives the activity. Wake a blocked retry without waiting on the UI.
+        val store=Store.get(applicationContext)
+        if(store.failed.value)store.retrySave()
+        super.onStop()
+    }
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -20,6 +28,7 @@ class MainActivity : androidx.activity.ComponentActivity(){
             val vm=viewModel { Desk(Store.get(applicationContext)) }
             val lib by vm.store.state.collectAsState()
             val error by vm.store.failed.collectAsState()
+            val readError by vm.store.readError.collectAsState()
             var id by rememberSaveable{mutableStateOf<String?>(null)}
             var settings by rememberSaveable{mutableStateOf(false)}
             val b=lib?.books?.find{it.id==id}
@@ -33,23 +42,21 @@ class MainActivity : androidx.activity.ComponentActivity(){
             }
             Theme(dark){
                 Column(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding()){
-                    if(error&&b==null) Text(s(if(lib==null)R.string.loaderror else R.string.error),Modifier.padding(12.dp))
+                    if((error||readError)&&b==null) Text(s(if(lib==null)R.string.loaderror else R.string.error),Modifier.padding(12.dp))
                     lib?.let{data->
-                        if(settings) Settings(data.prefs,vm::preferences){settings=false}
-                        else if(b!=null) Editor(b,data.prefs,vm){id=null}
+                        val enter=remember(id){Animatable(.65f)}
+                        LaunchedEffect(id){enter.animateTo(1f,tween(220))}
+                        Box(Modifier.weight(1f).fillMaxWidth().graphicsLayer{alpha=enter.value}){
+                        if(b!=null) Editor(b,data.prefs,vm){id=null}
                         else LibraryScreen(data,vm,{key->
                             data.prefs.defaultTool?.let{vm.preferences(data.prefs.copy(tool=it,mode=Mode.Ink))}
                             id=key
                         },{settings=true})
+                        }
+                        if(settings)Settings(data.prefs,vm::preferences){settings=false}
                     }
                 }
             }
         }
     }
 }
-
-
-
-
-
-

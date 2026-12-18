@@ -85,7 +85,6 @@
     <string name="quick">Color rápido</string>
     <string name="actions">Acciones de página</string>
     <string name="workspace">Workspace</string>
-    <string name="hello">Hola,</string>
     <string name="tagline">Captura, estructura y transforma tus ideas.</string>
     <string name="resume">Continuar escribiendo</string>
     <string name="edited">Última edición</string>
@@ -127,4 +126,17 @@
     <string name="diamond">Rombo</string>
     <string name="rounded">Redondeado</string>
     <string name="hexagon">Hexágono</string>
+    <string name="instruments">Instrumentos</string>
+    <string name="gestures">Gestos</string>
+    <string name="documents">Documentos</string>
+    <string name="pull">Deslizar para añadir página</string>
+    <string name="release_page">Suelta para añadir página</string>
+    <string name="smoothing">Suavizado del trazo</string>
+    <string name="pause_time">Duración de la pausa</string>
+    <string name="whole">Trazo completo</string>
+    <string name="partial">Parcial</string>
+    <string name="earlier">Subir página</string>
+    <string name="later">Bajar página</string>
+    <string name="recognized">Forma reconocida</string>
+    <string name="orientation">Orientación</string>
 </resources>

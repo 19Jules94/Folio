@@ -1,3 +1,7 @@
+# 0.4.0 · Craft & Ink
+
+Revisión de diseño, motor y navegación continua. Próximo paso en Xiaomi Pad 6 con los casos de docs/TESTING.md. Revisar latencia en páginas densas y ajustar umbrales con ejemplos reales antes de ampliar el reconocimiento.
+
 # 0.2.1 · Design & Experience
 
 Implementados y probados en FolioTablet el temporizador de pausa, la conversión manual, Island y Dock, Workspace, papelera recuperable, creación con vista previa y ajustes. Véanse docs/TESTING.md y docs/BUILD_LOG.md.

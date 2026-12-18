@@ -17,18 +17,18 @@ class Handles(private val box:Bounds,private val unit:Float){
         return Drag(q,box,handle)
     }
     fun draw(c:Canvas){
-        paint.strokeWidth=1.5f*unit
+        paint.strokeWidth=1.25f*unit
         paint.style=Paint.Style.STROKE
-        paint.color=0xff405e7a.toInt()
+        paint.color=0xff007aff.toInt()
         c.drawRect(padded.left,padded.top,padded.right,padded.bottom,paint)
         c.drawLine(rotation.x,rotation.y,rotation.x,padded.top,paint)
         for(p in corners+rotation){
-            val r=if(p==rotation)6*unit else 4*unit
+            val r=if(p==rotation)6*unit else 5*unit
             paint.style=Paint.Style.FILL
             paint.color=Color.WHITE
             c.drawCircle(p.x,p.y,r,paint)
             paint.style=Paint.Style.STROKE
-            paint.color=0xff405e7a.toInt()
+            paint.color=0xff007aff.toInt()
             c.drawCircle(p.x,p.y,r,paint)
         }
         paint.style=Paint.Style.FILL

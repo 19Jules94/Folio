@@ -36,10 +36,14 @@ class ExperienceTest {
         assertFalse(lib.books.first().trashed)
         assertEquals(lib,readIndex(codec.encodeToString(lib)))
     }
-    @Test fun selectionAndRecognitionTakePrecedenceOverSaving(){
-        assertEquals(IslandState.Detected,islandState(false,Kind.Circle,false,false,true,IslandState.Saving))
-        assertEquals(IslandState.Selection,islandState(false,null,false,false,true,IslandState.Saved))
-        assertEquals(IslandState.Error,islandState(true,null,true,false,false,IslandState.Saved))
+    @Test fun recognitionAndErrorsAreIndependentOfSaving(){
+        assertEquals(IslandState.Hidden,islandState(false,null,false))
+        assertEquals(IslandState.Expanded,islandState(false,Kind.Circle,false))
+        assertEquals(IslandState.Error,islandState(true,Kind.Circle,true))
+        val gate=RecognitionGate()
+        assertTrue(gate.allow(0))
+        assertFalse(gate.allow(2100))
+        assertTrue(gate.allow(3000))
     }
     @Test fun noShapePreservesSource(){
         val line=Line(Tool.Pencil,42,3f,180,listOf(Sample(2f,1f),Sample(3f,2f)))

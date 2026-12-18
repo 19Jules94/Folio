@@ -25,7 +25,7 @@ fun drawPaper(c:NativeCanvas,w:Float,h:Float,paper:Int,preview:Boolean=false){
     val p=Paint(Paint.ANTI_ALIAS_FLAG)
     p.color=if(paper==1)0xfffff8e6.toInt() else android.graphics.Color.WHITE
     c.drawRect(0f,0f,w,h,p)
-    p.color=if(paper==4)0xffaebdcc.toInt() else 0xffdbe5ed.toInt()
+    p.color=if(paper==4)0xffbdcadc.toInt() else 0xffdbe5ed.toInt()
     p.strokeWidth=1f
     if(paper<2)return
     if(paper==5){
@@ -62,7 +62,7 @@ fun drawPaper(c:NativeCanvas,w:Float,h:Float,paper:Int,preview:Boolean=false){
     }
     val step=if(paper==2)36 else 24
     for(y in step until h.toInt() step step){
-        if(paper==4)for(x in step until w.toInt() step step)c.drawCircle(x.toFloat(),y.toFloat(),if(preview)3.5f else 1.45f,p)
+        if(paper==4)for(x in step until w.toInt() step step)c.drawCircle(x.toFloat(),y.toFloat(),if(preview)3.5f else .95f,p)
         else c.drawLine(0f,y.toFloat(),w,y.toFloat(),p)
     }
     if(paper==3)for(x in step until w.toInt() step step)c.drawLine(x.toFloat(),0f,x.toFloat(),h,p)
@@ -82,7 +82,3 @@ fun drawPaper(c:NativeCanvas,w:Float,h:Float,paper:Int,preview:Boolean=false){
         }
     })
 }
-
-
-
-

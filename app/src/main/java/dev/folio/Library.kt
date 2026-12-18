@@ -23,7 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.geometry.Offset
 import java.text.DateFormat
 
-val covers=listOf(0xff506e89,0xff658273,0xffb59469,0xffb56550,0xff414650,0xff82749f).map{Color(it)}
+val covers=listOf(0xff365982,0xff285139,0xffe6c499,0xffdb8164,0xff323441,0xff8871b5,0xff7ca9d8,0xffeee5d3).map{Color(it)}
 val papers=listOf(R.string.white,R.string.cream,R.string.ruled,R.string.grid,R.string.dots,R.string.cornell,R.string.diagram,R.string.millimeter)
 @Composable fun PaperChoices(index:Int,onPick:(Int)->Unit){
     FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
@@ -39,11 +39,19 @@ val papers=listOf(R.string.white,R.string.cream,R.string.ruled,R.string.grid,R.s
     }
 }
 
-@Composable fun Navigation(text:String,g:Glyph,chosen:Boolean=false,click:()->Unit){
+@Composable private fun FolderIcon(index:Int){
+    val tint=listOf(0xff4caff5,0xfffd7362,0xffffbf38,0xff916bdd)[index%4]
+    val path=remember{androidx.compose.ui.graphics.vector.PathParser().parsePathString(Glyph.Folder.path).toPath()}
+    Canvas(Modifier.size(25.dp)){
+        scale(size.width/24f,pivot=Offset.Zero){ drawPath(path,Brush.verticalGradient(listOf(lerp(Color(tint),Color.White,.45f),Color(tint)),4f,20f)) }
+    }
+}
+
+@Composable fun Navigation(text:String,g:Glyph,chosen:Boolean=false,folderColor:Int=0,click:()->Unit){
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(round)
         .background(if(chosen)colors.primary.copy(.12f) else Color.Transparent)
         .selectableRow(chosen,click).padding(horizontal=14.dp),Arrangement.spacedBy(gap),Alignment.CenterVertically){
-        IconLine(g,if(chosen)colors.primary else if(g==Glyph.Folder)lerp(covers[Math.floorMod(text.hashCode(),covers.size)],colors.onSurface,.3f) else colors.onSurface)
+        if(g==Glyph.Folder)FolderIcon(folderColor) else IconLine(g,if(chosen)colors.primary else colors.onSurface)
         Text(text,style=if(chosen) heading.copy(fontSize=15.sp) else label,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
@@ -64,15 +72,17 @@ fun Modifier.selectableRow(chosen:Boolean,click:()->Unit)=semantics{selected=cho
     val books=lib.books.filter{it.trashed==(section==3)&&it.name.contains(query.trim(),true)&&(section!=2||it.favorite)&&(folder==null||it.folder==folder)}
         .let{if(p.byName&&section!=1)it.sortedBy{b->b.name.lowercase()} else it.sortedByDescending{b->if(section==1)maxOf(b.opened,b.changed) else b.changed}}
         .let{if(section==1)it.take(12) else it}
-    BoxWithConstraints(Modifier.fillMaxSize()){
+    val dark=colors.background.luminance()<.5f
+    BoxWithConstraints(Modifier.fillMaxSize().background(if(dark)Brush.linearGradient(listOf(colors.background,colors.surfaceContainer)) else Brush.linearGradient(listOf(Color(0xffe5e9f6),Color(0xfffafafe),Color(0xffe9eaf6))))){
+        val showFolders=maxWidth in 1200.dp..1490.dp&&home&&query.isBlank()&&!p.list&&lib.folders.isNotEmpty()&&books.size>=4
         val compact=maxWidth<740.dp
         val slim=maxWidth<960.dp
         var side by remember(compact){mutableStateOf(!compact)}
         fun navigate(i:Int,f:String?=null){section=i;folder=f;query="";if(compact)side=false}
         @Composable fun Sidebar(){
-            Column(Modifier.width(if(slim)206.dp else 238.dp).fillMaxHeight().background(colors.surfaceVariant,RoundedCornerShape(topEnd=28.dp,bottomEnd=28.dp)).padding(14.dp)){
+            Column(Modifier.width(if(slim)206.dp else 246.dp).fillMaxHeight().background(colors.surface.copy(if(compact).99f else .38f),RoundedCornerShape(topEnd=20.dp,bottomEnd=20.dp)).padding(14.dp)){
                 Row(Modifier.padding(10.dp,18.dp),verticalAlignment=Alignment.CenterVertically){
-                    Brand()
+                    Brand();Spacer(Modifier.weight(1f));Action(Glyph.Panel,R.string.menu){side=false}
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())){
                     sections.forEachIndexed{i,id-> Navigation(s(id),listOf(Glyph.Home,Glyph.Clock,Glyph.Star,Glyph.Trash)[i],section==i&&folder==null){navigate(i)}}
@@ -81,7 +91,7 @@ fun Modifier.selectableRow(chosen:Boolean,click:()->Unit)=semantics{selected=cho
                         Text(s(R.string.folders),Modifier.weight(1f).padding(start=12.dp),style=meta,color=colors.onSurfaceVariant)
                         Action(Glyph.Plus,R.string.folder){dialog=R.string.folder}
                     }
-                    lib.folders.forEach{Navigation(it.name,Glyph.Folder,folder==it.id){navigate(0,it.id)}}
+                    lib.folders.forEachIndexed{i,f->Navigation(f.name,Glyph.Folder,folder==f.id,i){navigate(0,f.id)}}
                 }
                 Navigation(s(R.string.settings),Glyph.Settings,click=settings)
             }
@@ -89,28 +99,25 @@ fun Modifier.selectableRow(chosen:Boolean,click:()->Unit)=semantics{selected=cho
         Row {
             androidx.compose.animation.AnimatedVisibility(side&&!compact){Sidebar()}
             Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal=if(slim)20.dp else 36.dp)){
-                Row(verticalAlignment=Alignment.CenterVertically){
-                    Action(Glyph.Panel,R.string.menu){side=!side}
-                    if(home)Text(s(R.string.hello),style=bodyText,color=colors.onSurfaceVariant)
-                }
-                Row(verticalAlignment=Alignment.CenterVertically){
-                    Text(if(home)"Folio Workspace" else selectedFolder?.name?:s(sections[section]),Modifier.weight(1f),
+                Row(Modifier.padding(top=Space.inset),verticalAlignment=Alignment.CenterVertically){
+                    if(!side)Action(Glyph.Panel,R.string.menu){side=true}
+                    Text(selectedFolder?.name?:s(sections[section]),Modifier.weight(1f),
                         style=if(slim)title.copy(fontSize=26.sp) else display,maxLines=2,overflow=TextOverflow.Ellipsis)
                     if(section!=3)Pill("+  "+s(R.string.new_label),true){dialog=R.string.create}
                 }
                 if(home)Text(s(R.string.tagline),style=bodyText,color=colors.onSurfaceVariant)
                 Row(Modifier.padding(vertical=16.dp),Arrangement.spacedBy(12.dp),Alignment.CenterVertically){
-                    Row(Modifier.weight(1f).background(colors.surface,CircleShape).padding(horizontal=14.dp),
+                    Row(Modifier.weight(1f).glass(CircleShape).padding(horizontal=14.dp),
                         verticalAlignment=Alignment.CenterVertically){
                         IconLine(Glyph.Search,colors.onSurfaceVariant)
-                        Box(Modifier.weight(1f)){Field(query,s(R.string.search),colors.surface){query=it}}
+                        Box(Modifier.weight(1f)){Field(query,s(R.string.search),Color.Transparent){query=it}}
                     }
-                    Row(Modifier.background(colors.surface,CircleShape).padding(3.dp)){
+                    Row(Modifier.glass(CircleShape).padding(3.dp)){
                         Action(Glyph.Grid,R.string.grid_view,!p.list){vm.preferences(p.copy(list=false))}
                         Action(Glyph.ListRows,R.string.list_view,p.list){vm.preferences(p.copy(list=true))}
                     }
                 }
-                LazyVerticalGrid(if(p.list)GridCells.Fixed(1) else GridCells.Adaptive(if(slim)154.dp else 190.dp),
+                LazyVerticalGrid(if(showFolders)GridCells.Fixed(5) else if(p.list)GridCells.Fixed(1) else GridCells.Adaptive(if(slim)144.dp else 164.dp),
                     horizontalArrangement=Arrangement.spacedBy(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp),
                     contentPadding=PaddingValues(bottom=32.dp)){
                     if(home&&query.isBlank()&&last!=null)item(span={GridItemSpan(maxLineSpan)}){
@@ -140,13 +147,33 @@ fun Modifier.selectableRow(chosen:Boolean,click:()->Unit)=semantics{selected=cho
                             else->R.string.empty
                         })
                     }
-                    items(books,key={it.id}){b->
+                    val grid:List<Book?> = if(showFolders)books.take(4)+listOf(null)+books.drop(4) else books
+                    items(grid,key={it?.id?:"folder_summary"}){b->
+                        if(b==null){
+                            Column(Modifier.padding(top=6.dp).glass(cardShape).padding(10.dp)){
+                                Text(s(R.string.folders),Modifier.padding(6.dp),style=label)
+                                lib.folders.take(4).forEachIndexed{i,f->
+                                    val count=lib.books.count{!it.trashed&&it.folder==f.id}
+                                    Row(Modifier.fillMaxWidth().heightIn(min=50.dp).clip(smallShape).clickable{navigate(0,f.id)}.padding(4.dp),
+                                        Arrangement.spacedBy(7.dp),Alignment.CenterVertically){
+                                        FolderIcon(i)
+                                        Column(Modifier.weight(1f)){
+                                            Text(f.name,style=toolbarLabel,maxLines=1,overflow=TextOverflow.Ellipsis)
+                                            Text(count.toString(),style=meta,color=colors.onSurfaceVariant)
+                                        }
+                                        IconLine(Glyph.Next,size=14)
+                                    }
+                                    if(i<minOf(3,lib.folders.lastIndex))HorizontalDivider(color=colors.outlineVariant)
+                                }
+                            }
+                            return@items
+                        }
                         NotebookCard(b,p.list,{open(b.id)}){action->
                             target=b.id
                             when(action){
                                 R.string.restore,R.string.remove->vm.trash(b)
                                 R.string.star->vm.put(b.copy(favorite=!b.favorite))
-                                R.string.copy->vm.put(b.duplicate())
+                                R.string.copy->vm.duplicate(b)
                                 else->dialog=action
                             }
                         }
@@ -185,15 +212,16 @@ fun Modifier.selectableRow(chosen:Boolean,click:()->Unit)=semantics{selected=cho
     var folder by rememberSaveable{mutableStateOf(initial)}
     var cover by rememberSaveable{mutableIntStateOf(0)}
     var format by rememberSaveable{mutableIntStateOf(0)}
-    var landscape by rememberSaveable{mutableStateOf(false)}
+    var landscape by rememberSaveable{mutableStateOf(lib.prefs.defaultLandscape)}
     var paper by rememberSaveable{mutableIntStateOf(lib.prefs.paper)}
     val b=Book(if(valid(name))name.trim() else "Folio",folder,cover,format,landscape,listOf(Page(paper)))
     androidx.compose.ui.window.Dialog(close,properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)){
-        BoxWithConstraints(Modifier.imePadding().padding(16.dp).widthIn(max=816.dp).fillMaxWidth().glass().background(colors.surface)){
+        BoxWithConstraints(Modifier.imePadding().padding(16.dp).widthIn(max=788.dp).fillMaxWidth().glass().background(colors.surface)){
+            GentleDim()
             val wide=maxWidth>=724.dp
             val focus=androidx.compose.ui.platform.LocalFocusManager.current
-            Row{
-                if(wide)Column(Modifier.width(272.dp).background(colors.surfaceContainer)
+            Row(Modifier.height(IntrinsicSize.Min)){
+                if(wide)Column(Modifier.width(252.dp).fillMaxHeight().background(colors.surfaceContainer)
                     .verticalScroll(rememberScrollState()).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,
                     verticalArrangement=Arrangement.spacedBy(18.dp)){
                     Cover(b,168.dp)
@@ -216,7 +244,7 @@ fun Modifier.selectableRow(chosen:Boolean,click:()->Unit)=semantics{selected=cho
                             Box(Modifier.clip(smallShape).semantics{contentDescription="$desc ${i+1}"}
                                 .selectableRow(cover==i){focus.clearFocus();cover=i}
                                 .border(2.dp,if(i==cover)brand else Color.Transparent,smallShape).padding(5.dp)){
-                                Cover(b.copy(cover=i),44.dp)
+                                Cover(b.copy(cover=i),42.dp)
                                 if(cover==i)Box(Modifier.align(Alignment.BottomEnd).background(actionBlue,CircleShape)){
                                     IconLine(Glyph.Check,Color.White,16)
                                 }
@@ -251,6 +279,3 @@ fun Modifier.selectableRow(chosen:Boolean,click:()->Unit)=semantics{selected=cho
 }
 @Preview(widthDp=1040,heightDp=740)
 @Composable fun CreatePreview()=Theme(false){Create(Library(),null,{},{})}
-
-
-

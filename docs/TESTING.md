@@ -1,3 +1,21 @@
+# 0.4.0 · Craft & Ink
+
+Ejecutar en FolioTablet horizontal los comandos del bloque de reproducción inferior. FlowTest aísla los documentos de demostración en una base de pruebas. Los eventos sintéticos de dedo y punta no miden el hardware. Consultar BUILD_LOG.md para los resultados.
+
+[Workspace](screenshots/v040/workspace.png) · [Vertical](screenshots/v040/portraitWorkspace.png) · [Creación](screenshots/v040/create.png) · [Ajustes](screenshots/v040/settings.png) · [Modo oscuro](screenshots/v040/dark-library.png)
+
+[Atlas tras actualizar](screenshots/v040/atlas.png) · [Editor vertical](screenshots/v040/portrait.png) · [Páginas](screenshots/v040/editor.png) · [Continuidad](screenshots/v040/continuous.png) · [Dock](screenshots/v040/tools.png) · [Formas](screenshots/v040/shapes.png) · [Pausa](screenshots/v040/detected.png) · [Selección](screenshots/v040/selection.png) · [Editor oscuro](screenshots/v040/night.png)
+
+## Pruebas físicas en Xiaomi Pad 6
+
+1. Actualizar con la misma firma, sin desinstalar. Revisar Atlas u otro cuaderno anterior. Abrir ajustes, probar ambas orientaciones, tema y fuente grande.
+2. Desactivar la escritura con dedo. Escribir con lápiz apoyando la palma, navegar con dedo, ampliar con dos. Activar luego la escritura táctil y repetir la navegación con dos dedos. Probar goma completa y parcial y deshacer.
+3. Con bolígrafo, dibujar cada figura en un trazo y esperar 520 ms antes de levantar. Repetir con dedo. Mover antes de levantar para cancelar. Comparar al 100 % y al 200 %. Anotar tamaño, instrumento y umbral si falla.
+4. Recorrer hojas, acercar el zoom y cambiar de orientación. Al final arrastrar hasta ver la indicación y soltar. Verificar una sola hoja, mismo papel y orientación. Duplicar, reordenar y comprobar la confirmación de borrado con páginas de prueba.
+5. Hacer trazos consecutivos sin avisos de guardado, salir y reabrir. Comprobar contenido, punto de lectura y zoom. Ante error de escritura mantener la aplicación abierta y reintentar. Evaluar retardo, calor y accesibilidad con TalkBack.
+
+## Histórico
+
 # 0.2.1 · Validación el 17 de diciembre de 2026
 
 En Windows y FolioTablet 36.1 se repitieron los comandos del bloque inferior con instalación incremental. Pasaron 40 pruebas JVM (12 de dominio, 8 de experiencia, 3 de migración, 11 de reconocimiento y 6 de selección) y 7 instrumentadas en 44,357 s. Las pruebas automatizadas usan datos aislados y eventos sintéticos.

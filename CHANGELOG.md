@@ -1,3 +1,11 @@
+# 0.4.0 · Craft & Ink
+
+- Inter local, nuevas portadas, instrumentos vectoriales, panel de ajustes y propiedades junto al Dock.
+- Island contextual sin confirmaciones de guardado, selección junto al contenido y contorno azul.
+- Desplazamiento continuo y creación al soltar, restauración de zoom y posición, reordenación de páginas.
+- Pausa configurable, tolerancia a solapamientos y levantamientos imprecisos, suavizado y goma parcial.
+- Carga de tinta por ventana y compatibilidad con el índice anterior.
+
 # Historial
 
 ## 0.2.1 · Design & Experience · 2026-12-17

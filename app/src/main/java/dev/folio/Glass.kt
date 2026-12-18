@@ -23,14 +23,14 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 
 @Composable fun Modifier.glass(shape:Shape=floatShape)=this
-    .shadow(lift,shape).background(colors.surface.copy(.96f),shape)
-    .border(.8.dp,colors.outlineVariant.copy(.82f),shape).clip(shape)
+    .shadow(lift,shape,ambientColor=Color(0x50556887),spotColor=Color(0x80556887)).background(Brush.linearGradient(listOf(colors.surface.copy(.98f),colors.surfaceContainerLow.copy(.94f))),shape)
+    .border(.8.dp,colors.surface.copy(.87f),shape).clip(shape)
 
 @Composable fun Brand(compact:Boolean=false){
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(Space.sm)){
-        Image(painterResource(R.drawable.mark),null,Modifier.size(if(compact)26.dp else 40.dp)
-            .background(Brush.linearGradient(listOf(brand,Color(0xff195590))),smallShape))
-        Text(if(compact)"folio." else "Folio",style=title.copy(fontSize=if(compact)22.sp else 28.sp))
+        Image(painterResource(R.drawable.mark),null,Modifier.size(if(compact)24.dp else 38.dp)
+            .background(Brush.linearGradient(listOf(brand,Color(0xff165af5))),smallShape))
+        Text("Folio",style=title.copy(fontSize=if(compact)20.sp else 28.sp))
     }
 }
 
@@ -94,4 +94,9 @@ private class AnchorPosition(val gap:Int):PopupPositionProvider{
                 Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(active,CircleShape))
             }
         })
+}
+
+@Composable fun GentleDim(){
+    val dialog=androidx.compose.ui.platform.LocalView.current.parent as? DialogWindowProvider
+    SideEffect{dialog?.window?.setDimAmount(.18f)}
 }

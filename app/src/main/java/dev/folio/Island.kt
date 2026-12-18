@@ -22,115 +22,94 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import kotlinx.coroutines.delay
 
-enum class IslandState { Hidden, Saving, Saved, Error, Detected, Tool, Selection, Miss }
+enum class IslandState { Hidden, Compact, Expanded, Processing, Success, Warning, Error }
 
-fun islandState(failed:Boolean,kind:Kind?,tool:Boolean,miss:Boolean,selection:Boolean,notice:IslandState)=when{
+fun islandState(failed:Boolean,kind:Kind?,miss:Boolean,success:Boolean=false,processing:Boolean=false)=when{
     failed->IslandState.Error
-    kind!=null->IslandState.Detected
-    tool->IslandState.Tool
-    miss->IslandState.Miss
-    selection->IslandState.Selection
-    else->notice
+    miss->IslandState.Warning
+    kind!=null->IslandState.Expanded
+    processing->IslandState.Processing
+    success->IslandState.Success
+    else->IslandState.Hidden
 }
 
-@Composable fun saveNotice(store:Store):IslandState{
-    val saving by store.saving.collectAsState()
-    val committed by store.committed.collectAsState()
-    var seen by remember(store){mutableLongStateOf(committed)}
-    var notice by remember{mutableStateOf(IslandState.Hidden)}
-    LaunchedEffect(saving,committed){
-        if(saving){
-            delay(400)
-            if(store.saving.value)notice=IslandState.Saving
-        }else if(committed>seen){
-            seen=committed
-            notice=IslandState.Saved
-            delay(1250)
-            notice=IslandState.Hidden
-        }else notice=IslandState.Hidden
+class RecognitionGate{
+    private var last:Long?=null
+    fun allow(now:Long):Boolean{
+        if(last?.let{now-it<2200L}==true)return false
+        last=now
+        return true
     }
-    return notice
 }
 
 private val found=listOf(R.string.found_line,R.string.found_rectangle,R.string.found_square,
     R.string.found_circle,R.string.found_ellipse,R.string.found_triangle)
 
-@Composable fun Island(state:IslandState,kind:Kind?,store:Store,modifier:Modifier,
-    tool:@Composable ()->Unit,selection:@Composable ()->Unit){
-    AnimatedVisibility(state!=IslandState.Hidden,modifier,
-        enter=fadeIn(tween(190))+scaleIn(tween(210),initialScale=.92f),
-        exit=fadeOut(tween(180))+scaleOut(tween(180),targetScale=.95f)){
-        CompositionLocalProvider(LocalContentColor provides Color.White){
-            Box(Modifier.shadow(12.dp,floatShape).background(islandColor.copy(.98f),floatShape)
-                .border(1.dp,Color.White.copy(.12f),floatShape).animateContentSize(tween(220))
-                .semantics{liveRegion=LiveRegionMode.Polite},Alignment.Center){
-                when(state){
-                    IslandState.Selection->selection()
-                    IslandState.Tool->tool()
-                    IslandState.Detected->if(kind!=null) Row(Modifier.padding(22.dp,14.dp),
-                        Arrangement.spacedBy(16.dp),Alignment.CenterVertically){
-                        IconLine(shapeIcons[kind.ordinal],Color(0xff74baff),32)
-                        Column{
-                            Text(s(found[kind.ordinal]),style=heading)
-                            Text(s(R.string.release_hint),style=meta,color=Color(0xffcbccd4))
-                        }
-                    }
-                    IslandState.Hidden->Unit
-                    else->Row(Modifier.padding(18.dp,12.dp),Arrangement.spacedBy(gap),Alignment.CenterVertically){
-                        when(state){
-                            IslandState.Saved->IconLine(Glyph.Check,success)
-                            IslandState.Saving->CircularProgressIndicator(Modifier.size(18.dp),color=Color.White,strokeWidth=2.dp)
-                            else->IconLine(Glyph.Scan,intelligence)
-                        }
-                        Text(s(when(state){
-                            IslandState.Error->R.string.error
-                            IslandState.Saved->R.string.saved
-                            IslandState.Miss->R.string.miss
-                            else->R.string.saving
-                        }),Modifier.weight(1f,fill=false),style=toolbarLabel)
-                        if(state==IslandState.Error)Action(Glyph.Redo,R.string.retry){store.retrySave()}
-                    }
+@Composable fun Island(state:IslandState,kind:Kind?,store:Store,modifier:Modifier){
+    AnimatedContent(state to kind,modifier,transitionSpec={
+        (fadeIn(tween(160))+scaleIn(tween(200),initialScale=.9f)) togetherWith fadeOut(tween(100))
+    },contentAlignment=Alignment.Center){(event,shape)->
+        if(event!=IslandState.Hidden)CompositionLocalProvider(LocalContentColor provides Color.White){
+            Row(Modifier.shadow(8.dp,CircleShape).background(Brush.linearGradient(listOf(Color(0xff303135),Color(0xff101113))),CircleShape)
+                .border(1.dp,Color.White.copy(.15f),CircleShape).semantics{liveRegion=LiveRegionMode.Polite}
+                .padding(horizontal=16.dp).heightIn(min=50.dp),Arrangement.spacedBy(12.dp),Alignment.CenterVertically){
+                val error=event==IslandState.Error
+                val tint=if(error)Color(0xffff928c) else if(event==IslandState.Warning)intelligence else Color(0xff6aef93)
+                Box(Modifier.size(34.dp).background(tint.copy(.14f),CircleShape),Alignment.Center){
+                    IconLine(if(event==IslandState.Success)Glyph.Check else shape?.let{shapeIcons[it.ordinal]}?:Glyph.Scan,tint)
                 }
+                Column(Modifier.widthIn(max=232.dp).padding(vertical=6.dp)){
+                    Text(s(when(event){
+                        IslandState.Error->R.string.error
+                        IslandState.Warning->R.string.miss
+                        IslandState.Processing->R.string.convert
+                        else->shape?.let{found[it.ordinal]}?:R.string.recognized
+                    }),style=label)
+                    if(event==IslandState.Expanded)Text(s(R.string.release_hint),style=meta,color=Color(0xffd5d6de))
+                }
+                if(error)Action(Glyph.Redo,R.string.retry){store.retrySave()}
             }
         }
     }
 }
 
-@Composable fun ToolIsland(p:Prefs,save:(Prefs)->Unit,close:()->Unit){
+@Composable fun ToolPanel(p:Prefs,save:(Prefs)->Unit,close:()->Unit){
     val erasing=p.tool==Tool.Eraser
     val max=if(erasing||p.tool==Tool.Marker)60f else 12f
-    Column(Modifier.widthIn(max=360.dp).padding(horizontal=16.dp,vertical=6.dp)){
-        Row(verticalAlignment=Alignment.CenterVertically){
-            IconLine(tools[p.tool.ordinal])
-            Text(s(toolNames[p.tool.ordinal]),Modifier.weight(1f).padding(start=12.dp),style=toolbarLabel)
-            Text(String.format(androidx.compose.ui.platform.LocalConfiguration.current.locales[0],"%.1f",p.width),style=label)
-            Action(Glyph.Close,R.string.close,click=close)
+    var tab by remember{mutableIntStateOf(0)}
+    Row(verticalAlignment=Alignment.CenterVertically){
+        if(!erasing)Segments(listOf(s(R.string.stroke),s(R.string.color)),tab){tab=it}
+        else Segments(listOf(s(R.string.whole),s(R.string.partial)),if(p.partial)1 else 0){save(p.copy(partial=it==1))}
+        Spacer(Modifier.weight(1f))
+        Action(Glyph.Close,R.string.close,click=close)
+    }
+    if(tab==1){ColorPicker(p,save);return}
+    val alpha=p.opacity[p.tool.ordinal]
+    Canvas(Modifier.fillMaxWidth().height(64.dp).background(Color.White,round)){
+        val path=Path().apply{
+            moveTo(size.width*.08f,size.height*.65f)
+            cubicTo(size.width*.45f,-size.height*.32f,size.width*.56f,size.height*1.35f,size.width*.92f,size.height*.38f)
         }
-        if(!erasing){
-            val inks=(p.favorites+p.recent+listOf(p.current)+palette).distinct().take(7)
-            Row(Modifier.horizontalScroll(rememberScrollState())){
-                Swatches(inks.map{Color(it)},inks.indexOf(p.current)){save(p.paint(inks[it]))}
+        drawPath(path,if(erasing)Color.LightGray else Color(p.current).copy(alpha/255f),
+            style=Stroke(p.width.coerceAtMost(34f).dp.toPx(),cap=StrokeCap.Round))
+    }
+    Row{
+        Text(s(R.string.width),Modifier.weight(1f),style=label)
+        Text(String.format(androidx.compose.ui.platform.LocalConfiguration.current.locales[0],"%.2f mm",p.width/4),style=meta)
+    }
+    FolioSlider(p.width,{save(p.resize(it))},valueRange=.6f..max)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
+        listOf(.06f,.15f,.25f,.42f,.65f,.92f).forEach{ratio->
+            val width=max*ratio
+            val desc=s(R.string.width)
+            Box(Modifier.size(46.dp).clip(round).semantics{contentDescription="$desc $width"}
+                .clickable{save(p.resize(width))},Alignment.Center){
+                Box(Modifier.size((4+ratio*16).dp).background(if(kotlin.math.abs(width-p.width)<.2f)brand else colors.onSurface,CircleShape))
             }
         }
-        Row(verticalAlignment=Alignment.CenterVertically){
-            listOf(.1f,.32f,.65f).forEach{ratio->
-                val width=max*ratio
-                val desc=s(R.string.width)
-                Box(Modifier.size(44.dp).clip(round).semantics{contentDescription="$desc $width"}
-                    .clickable{save(p.resize(width))},Alignment.Center){
-                    Box(Modifier.width(27.dp).height((ratio*12).dp).background(Color.White,CircleShape))
-                }
-            }
-            FolioSlider(p.width,{save(p.resize(it))},Modifier.weight(1f),valueRange=.6f..max,
-                darkSurface=true)
-        }
-        if(!erasing){
-            val alpha=p.opacity[p.tool.ordinal]
-            Row(verticalAlignment=Alignment.CenterVertically){
-                Text(s(R.string.opacity)+"  "+(alpha*100/255)+"%",style=meta)
-                FolioSlider(alpha.toFloat(),{value->save(p.copy(opacity=p.opacity.mapIndexed{i,a->if(i==p.tool.ordinal)value.toInt() else a}))},
-                    Modifier.weight(1f).padding(start=12.dp),valueRange=10f..255f,darkSurface=true)
-            }
-        }
+    }
+    if(!erasing){
+        Text(s(R.string.opacity)+"  "+(alpha*100/255)+"%",style=label)
+        FolioSlider(alpha.toFloat(),{value->save(p.copy(opacity=p.opacity.mapIndexed{i,a->if(i==p.tool.ordinal)value.toInt() else a}))},valueRange=10f..255f)
     }
 }

@@ -38,9 +38,10 @@ class FlowTest{
         val store=Store.get(inst.targetContext)
         ui.waitUntil(15000){store.state.value!=null}
         val book=Book("Estudio",pages=listOf(Page(3),Page(4),Page(1)),favorite=true)
-        val items=listOf(book.copy(lastPage=book.pages[1].id,opened=1L),
-            Book("Botánica",cover=1),Book("Historia",cover=2),Book("Ideas",cover=5))
-        ui.runOnIdle{store.update{Library(items,listOf(Folder("Studio"),Folder("Universidad"),Folder("Proyectos")))}}
+        val folders=listOf(Folder("Studio"),Folder("Universidad"),Folder("Proyectos"))
+        val items=listOf(book.copy(folder=folders[0].id,lastPage=book.pages[1].id,opened=1L),
+            Book("Botánica",folders[1].id,cover=1),Book("Historia",folders[1].id,cover=2),Book("Ideas",folders[2].id,cover=5))
+        ui.runOnIdle{store.update{Library(items,folders)}}
         text(R.string.resume).assertExists()
         capture("workspace")
         ui.onAllNodesWithContentDescription(inst.targetContext.getString(R.string.more)).onFirst().performClick()
@@ -49,7 +50,7 @@ class FlowTest{
         text(R.string.trash).performClick()
         button(R.string.more).performClick()
         text(R.string.restore).performClick()
-        text(R.string.workspace).performClick()
+        ui.onAllNodesWithText(inst.targetContext.getString(R.string.workspace)).onFirst().performClick()
         ui.onNodeWithText(inst.targetContext.getString(R.string.page)+" 2 / 3").performClick()
         ui.onNodeWithText("2 / 3").assertExists()
         button(R.string.back).performClick()
@@ -91,10 +92,14 @@ class FlowTest{
         capture("library")
         text(R.string.settings).performClick()
         capture("settings")
-        text(R.string.paper).performClick()
+        text(R.string.paper).performScrollTo().performClick()
         capture("templates")
         text(R.string.cornell).performScrollTo().performClick()
-        text(R.string.dark).performClick()
+        ui.onAllNodesWithText(inst.targetContext.getString(R.string.theme)).onFirst().performClick()
+        ui.waitForIdle()
+        text(R.string.dark).assertIsDisplayed().performClick()
+        ui.waitUntil(5000){Store.get(inst.targetContext).state.value?.prefs?.theme==2}
+        text(R.string.dark).assertIsSelected()
         capture("dark")
         button(R.string.back).performClick()
         capture("dark-library")
@@ -302,5 +307,173 @@ class FlowTest{
         reopened.close()
         ctx.deleteDatabase(filename)
         Unit
+    }
+
+    @Test fun continuousAndRestore(){
+        val store=Store.get(inst.targetContext)
+        ui.waitUntil(15000){store.state.value!=null}
+        val book=Book("Scroll",landscape=true,pages=listOf(Page(4),Page(2)))
+        ui.runOnIdle{store.update{Library(listOf(book))}}
+        ui.onAllNodesWithText("Scroll").onFirst().performClick()
+        fun current()=store.state.value!!.books.single()
+        val canvas=button(R.string.ink)
+        fun pan()=canvas.performTouchInput{swipe(center.copy(y=height*.78f),center.copy(y=height*.14f),480)}
+        pan()
+        capture("continuous")
+        assertTrue(current().pages.all{it.lines.isEmpty()})
+        pan()
+        ui.waitForIdle()
+        assertEquals(2,current().pages.size)
+        ui.onNodeWithText("2 / 2").assertExists()
+        // Reach the bottom first, then pull deliberately with a fresh gesture.
+        canvas.performTouchInput{swipe(center.copy(y=height*.73f),center.copy(y=height*.24f),380)}
+        ui.waitForIdle()
+        assertEquals(2,current().pages.size)
+        pan()
+        ui.waitForIdle()
+        assertEquals(3,current().pages.size)
+        assertEquals(2,current().pages.last().paper)
+        text(R.string.saved).assertDoesNotExist()
+        text(R.string.saving).assertDoesNotExist()
+        button(R.string.zoom_in).performClick()
+        ui.waitForIdle()
+        val view=current().viewport!!
+        button(R.string.back).performClick()
+        ui.onAllNodesWithText("Scroll").onFirst().performClick()
+        ui.onNodeWithText("125%").assertExists()
+        ui.onNodeWithText("3 / 3").assertExists()
+        assertEquals(view,current().viewport)
+        button(R.string.more).performClick()
+        text(R.string.earlier).performClick()
+        ui.onNodeWithText("2 / 3").assertExists()
+        assertEquals(view.page,current().pages[1].id)
+        button(R.string.more).performClick()
+        ui.onNodeWithText(inst.targetContext.getString(R.string.copy)+" · "+inst.targetContext.getString(R.string.page)).performClick()
+        ui.onNodeWithText("3 / 4").assertExists()
+        button(R.string.more).performClick()
+        ui.onNodeWithText(inst.targetContext.getString(R.string.remove)+" · "+inst.targetContext.getString(R.string.page)).performScrollTo().performClick()
+        text(R.string.remove).performClick()
+        ui.waitForIdle()
+        assertEquals(3,current().pages.size)
+    }
+
+    @Test fun penOnlyAndFingerNavigation(){
+        val ctx=inst.targetContext
+        val book=Book("Pen")
+        var result:Element?=null
+        val view=ui.runOnIdle{
+            InkView(ctx).apply{
+                bind(book,book.pages.first(),Prefs(finger=false),0,emptySet())
+                layout(0,0,1200,900)
+                commit={line,_,_->result=line}
+            }
+        }
+        val start=android.os.SystemClock.uptimeMillis()
+        fun event(action:Int,x:Float,y:Float,type:Int){
+            val p=android.view.MotionEvent.PointerProperties().apply{id=0;toolType=type}
+            val c=android.view.MotionEvent.PointerCoords().also{it.x=x;it.y=y;it.pressure=.64f}
+            val e=android.view.MotionEvent.obtain(start,android.os.SystemClock.uptimeMillis(),action,1,arrayOf(p),arrayOf(c),0,0,1f,1f,0,0,android.view.InputDevice.SOURCE_STYLUS,0)
+            view.onTouchEvent(e)
+            e.recycle()
+        }
+        ui.runOnIdle{
+            event(0,100f,200f,1)
+            event(2,450f,200f,1)
+            event(1,450f,200f,1)
+            assertNull(result)
+            event(0,100f,200f,2)
+            event(2,450f,200f,2)
+            event(1,450f,200f,2)
+            assertTrue(result is Line)
+        }
+    }
+
+    @Test fun coldPagesStayIntact()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(inst.targetContext,FolioDb::class.java).build()
+        val archive=Archive(db.blocks())
+        val line=Line(Tool.Pen,1,3f,255,listOf(Sample(2f,2f),Sample(3f,3f)))
+        val book=Book("Long",pages=List(70){Page(it%8,lines=listOf(line))})
+        archive.save(Library(listOf(book)))
+        val store=Store(Archive(db.blocks()))
+        val state=withTimeout(5000){store.state.filterNotNull().first()}
+        assertTrue(state.books.single().pages.all{it.cold})
+        store.window(book.id,30)
+        assertEquals(9,store.state.value!!.books.single().pages.count{!it.cold})
+        store.update{it.copy(prefs=it.prefs.copy(theme=2))}
+        withTimeout(5000){store.saving.first{!it}}
+        store.window(book.id,65)
+        assertTrue(store.state.value!!.books.single().pages[30].cold)
+        assertEquals(book,Archive(db.blocks()).load().books.single())
+        db.close()
+    }
+
+    @Test fun retryAfterWriteError()=runBlocking{
+        var fail=true
+        val blocks=object:Blocks(){
+            override fun read()=emptyList<Block>()
+            override fun parts(id:String)=emptyList<Block>()
+            override fun remove(key:String){}
+            override fun insert(block:Block){if(fail)throw java.io.IOException()}
+        }
+        val store=Store(Archive(blocks))
+        withTimeout(5000){store.state.filterNotNull().first()}
+        store.update{Library(listOf(Book("One")))}
+        withTimeout(5000){store.failed.first{it}}
+        repeat(30){i->store.update{it.copy(prefs=it.prefs.copy(theme=i%3))}}
+        fail=false
+        store.retrySave()
+        withTimeout(5000){store.saving.first{!it}}
+        assertFalse(store.failed.value)
+        assertEquals(30L,store.committed.value)
+    }
+
+    @Test fun stylusHoldSurvivesLiftAndMultitouchCancels(){
+        val store=Store.get(inst.targetContext)
+        ui.waitUntil(15000){store.state.value!=null}
+        ui.runOnIdle{store.update{Library(listOf(Book("Stylus")),prefs=Prefs(finger=true))}}
+        ui.onAllNodesWithText("Stylus").onFirst().performClick()
+        val canvas=button(R.string.ink)
+        canvas.performTouchInput{
+            down(0,center.copy(x=width*.32f))
+            moveTo(0,center.copy(x=width*.38f))
+            down(1,center.copy(x=width*.65f))
+            moveTo(1,center.copy(x=width*.8f))
+            up(1);up(0)
+        }
+        fun contents()=store.state.value!!.books.single().pages.single().lines
+        ui.waitForIdle()
+        assertTrue(contents().isEmpty())
+        fun find(v:android.view.View):InkView?{
+            if(v is InkView)return v
+            if(v is android.view.ViewGroup)for(i in 0 until v.childCount)find(v.getChildAt(i))?.let{return it}
+            return null
+        }
+        val ink=ui.runOnIdle{checkNotNull(find(ui.activity.window.decorView))}
+        val start=android.os.SystemClock.uptimeMillis()
+        fun send(action:Int,x:Float,y:Float){
+            val p=android.view.MotionEvent.PointerProperties().apply{id=4;toolType=android.view.MotionEvent.TOOL_TYPE_STYLUS}
+            val c=android.view.MotionEvent.PointerCoords().also{it.x=ink.width*x;it.y=ink.height*y;it.pressure=.6f}
+            val e=android.view.MotionEvent.obtain(start,android.os.SystemClock.uptimeMillis(),action,1,arrayOf(p),arrayOf(c),0,0,1f,1f,0,0,android.view.InputDevice.SOURCE_STYLUS,0)
+            ink.onTouchEvent(e)
+            e.recycle()
+        }
+        ui.runOnIdle{
+            send(0,.2f,.2f)
+            send(2,.62f,.2f)
+            send(2,.62f,.55f)
+            send(2,.2f,.55f)
+            send(2,.2f,.2f)
+        }
+        Thread.sleep(950)
+        text(R.string.found_rectangle).assertExists()
+        ui.runOnIdle{send(1,.17f,.17f)}
+        ui.waitForIdle()
+        assertNull((contents().single() as Figure).fill)
+        Thread.sleep(500)
+        text(R.string.found_rectangle).assertDoesNotExist()
+        text(R.string.saved).assertDoesNotExist()
+        button(R.string.undo).performClick()
+        ui.waitForIdle()
+        assertTrue(contents().single() is Line)
     }
 }

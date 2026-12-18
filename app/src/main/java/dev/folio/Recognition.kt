@@ -58,7 +58,7 @@ private fun length(p:List<Sample>):Float{
 object Recognizer {
     const val HOLD_MS=520L
     fun recognize(raw:List<Sample>):Candidate?{
-        if(raw.size<4)return null
+        if(raw.size<2)return null
         val length=length(raw)
         if(length<28f)return null
         val p=resample(raw,length)
@@ -69,9 +69,10 @@ object Recognizer {
             val error=p.maxOf{distance(it,a,b)}/length
             return if(error<.045f)Candidate(manual(Kind.Segment,a,b),1f-error*5) else null
         }
+        if(raw.size<4)return null
         val bounds=p.bounds()
         val diagonal=hypot(bounds.width,bounds.height)
-        if(diagonal<22f||gap>diagonal*.17f||length/diagonal !in 1.8f..3.55f)return null
+        if(diagonal<22f||gap>diagonal*.19f||length/diagonal !in 1.8f..3.55f)return null
         val loop=p.dropLast(1)
         val first=loop.indices.maxBy{loop[it].distance(bounds.center)}
         val rotated=loop.drop(first)+loop.take(first)+loop[first]
@@ -79,7 +80,7 @@ object Recognizer {
         val figure=when(corners.size){
             3->triangle(corners)
             4->rectangle(corners)
-            in 6..14->ellipse(loop)
+            in 5..14->ellipse(loop)
             else->null
         }?:return null
         if(figure.w<diagonal*.12f||figure.h<diagonal*.12f)return null
@@ -139,7 +140,7 @@ object Recognizer {
         val center=box.center
         if(box.height<1f)return null
         val residual=aligned.map{abs(hypot(2*(it.x-center.x)/box.width,2*(it.y-center.y)/box.height)-1)}
-        if(residual.average()>.052||residual.max()>.17f)return null
+        if(residual.average()>.068||residual.max()>.195f)return null
         return regular(center.rotate(mean,angle),box.width,box.height,angle,true)
     }
     private fun regular(center:Sample,w:Float,h:Float,angle:Float,oval:Boolean):Figure{
