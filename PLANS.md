@@ -1,3 +1,30 @@
+# Plan vigente — evolución desde 0.4.0
+
+Las versiones siguientes son objetivos propuestos, no entregas realizadas. Mantener la validación física pendiente de 0.4.0: Smart Pen, palma, latencia, páginas densas y accesibilidad. No desinstalar una instalación con datos reales.
+
+## 0.5.0 — Folio Backup
+1. Auditar persistencia, cola de escrituras, formatos y pruebas existentes.
+2. Implementar exportación individual y completa mediante formato versionado (docs/BACKUP_FORMAT.md).
+3. Implementar validación e importación transaccional sin sobrescritura silenciosa.
+4. Integrar selección de archivos y acciones en biblioteca/ajustes existentes.
+5. Probar ida y vuelta, datos antiguos, conflictos, archivos dañados, fallos de escritura y recuperación en entorno aislado. Actualizar documentación y versión solo tras validar.
+
+## 0.5.1 — Visual Refinement
+Refinar componentes existentes, biblioteca, ajustes y editor; corregir navegación duplicada. Conservar motor, accesibilidad y temas. Aprobar referencias visuales antes de implementar.
+
+## 0.6.0 — Folio Studio
+Evaluar texto editable, fuentes personalizadas, código y fórmulas. Extender el modelo con discriminadores estables y pruebas de compatibilidad.
+
+## 0.7.0 — Folio Intelligence
+Evaluar OCR local, proveedores opcionales, contexto selectivo, caché, límites y métricas de consumo. Definir estrategia y privacidad antes de introducir red.
+
+## 0.8.0 — Folio Memory
+Evaluar RAG, búsqueda semántica y herramientas de estudio. No implementar anticipadamente.
+
+---
+
+# Registro histórico (conservado)
+
 # 0.4.0 · Craft & Ink
 
 Revisión de diseño, motor y navegación continua. Próximo paso en Xiaomi Pad 6 con los casos de docs/TESTING.md. Revisar latencia en páginas densas y ajustar umbrales con ejemplos reales antes de ampliar el reconocimiento.
