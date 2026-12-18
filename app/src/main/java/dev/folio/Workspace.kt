@@ -98,11 +98,13 @@ private fun pages(b:Book,id:String)=b.pages.size.toString()+" "+id.lowercase()
                     fun send(id:Int){menu=false;action(id)}
                     if(b.trashed){
                         MenuItem(Glyph.Undo,R.string.restore){send(R.string.restore)}
+                        MenuItem(Glyph.Copy,R.string.backup_export_book){send(R.string.backup_export_book)}
                         MenuItem(Glyph.Trash,R.string.forever,true){send(R.string.forever)}
                     }else{
                         MenuItem(Glyph.Pencil,R.string.rename){send(R.string.rename)}
                         MenuItem(Glyph.Copy,R.string.copy){send(R.string.copy)}
                         MenuItem(Glyph.Folder,R.string.move){send(R.string.move)}
+                        MenuItem(Glyph.Copy,R.string.backup_export_book){send(R.string.backup_export_book)}
                         MenuItem(Glyph.Star,if(b.favorite)R.string.unstar else R.string.star){send(R.string.star)}
                         HorizontalDivider(color=colors.outlineVariant)
                         MenuItem(Glyph.Trash,R.string.remove,true){send(R.string.remove)}

@@ -57,7 +57,7 @@ val papers=listOf(R.string.white,R.string.cream,R.string.ruled,R.string.grid,R.s
 }
 fun Modifier.selectableRow(chosen:Boolean,click:()->Unit)=semantics{selected=chosen}.clickable(onClick=click)
 
-@Composable fun LibraryScreen(lib:Library,vm:Desk,open:(String)->Unit,settings:()->Unit){
+@Composable fun LibraryScreen(lib:Library,vm:Desk,open:(String)->Unit,settings:()->Unit,export:(Book)->Unit={}){
     val p=lib.prefs
     var section by rememberSaveable{mutableIntStateOf(0)}
     var folder by rememberSaveable{mutableStateOf<String?>(null)}
@@ -174,6 +174,7 @@ fun Modifier.selectableRow(chosen:Boolean,click:()->Unit)=semantics{selected=cho
                                 R.string.restore,R.string.remove->vm.trash(b)
                                 R.string.star->vm.put(b.copy(favorite=!b.favorite))
                                 R.string.copy->vm.duplicate(b)
+                                R.string.backup_export_book->export(b)
                                 else->dialog=action
                             }
                         }

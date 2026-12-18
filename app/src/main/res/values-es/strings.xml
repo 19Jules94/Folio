@@ -139,4 +139,27 @@
     <string name="later">Bajar página</string>
     <string name="recognized">Forma reconocida</string>
     <string name="orientation">Orientación</string>
+    <string name="backup_title">Folio Backup</string>
+    <string name="backup_export_book">Exportar cuaderno</string>
+    <string name="backup_export_library">Exportar biblioteca</string>
+    <string name="backup_import">Importar</string>
+    <string name="backup_import_copy">Importar como copia</string>
+    <string name="backup_preparing">Preparando y comprobando la copia…</string>
+    <string name="backup_writing">Guardando la copia…</string>
+    <string name="backup_reading">Leyendo y comprobando la copia…</string>
+    <string name="backup_applying">Guardando cuadernos y carpetas importados…</string>
+    <string name="backup_library_scope">Combina esta copia con la biblioteca actual, incluidos los cuadernos de la papelera.</string>
+    <string name="backup_counts">Cuadernos %1$d · En papelera %2$d · Páginas %3$d · Carpetas %4$d</string>
+    <string name="backup_conflicts">Algunos identificadores ya están en uso. Importar como copia asigna identificadores nuevos a los elementos en conflicto y conserva los existentes.</string>
+    <string name="backup_exported">Copia guardada.</string>
+    <string name="backup_imported">Importación completada.</string>
+    <string name="backup_version">La versión del formato de esta copia no es compatible.</string>
+    <string name="backup_limit">La copia supera los límites admitidos de tamaño o contenido.</string>
+    <string name="backup_save_error">Folio no pudo guardar los cambios pendientes. Espera a que se guarden y vuelve a intentarlo.</string>
+    <string name="backup_prepare_error">Folio no pudo preparar una copia válida.</string>
+    <string name="backup_copy_error">Folio no pudo terminar de guardar la copia. El archivo de destino puede estar incompleto.</string>
+    <string name="backup_read_error">Folio no pudo leer el archivo seleccionado.</string>
+    <string name="backup_invalid">La copia seleccionada es inválida o está dañada.</string>
+    <string name="backup_apply_error">No se pudo guardar la importación. Se conservaron los cuadernos y carpetas existentes.</string>
+    <string name="backup_picker_error">El selector de archivos del sistema no está disponible.</string>
 </resources>

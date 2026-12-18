@@ -1,3 +1,10 @@
+# Límites de Folio Backup
+
+- Los límites de tamaño y complejidad están en [el formato de copia](BACKUP_FORMAT.md). Una biblioteca que los supere puede exportarse por cuadernos si cada uno cabe dentro de los límites.
+- Si el proveedor SAF falla después de crear el documento, puede quedar un archivo incompleto en el destino. Un cierre forzoso durante la preparación puede dejar un temporal en la caché privada.
+- Las preferencias, el historial de deshacer y los trazos aún en curso quedan fuera de la copia. La importación combina documentos y conserva la configuración del destino.
+- Pendientes en Xiaomi Pad 6 los recorridos con almacenamiento real, páginas densas, escalas grandes y TalkBack.
+
 # Límites de 0.4.0
 
 - Lápiz, palma, latencia, tasa de refresco y sesiones largas en Xiaomi Pad 6 pendientes. La prioridad de la punta depende de los tipos de puntero que exponga Android. Pendientes TalkBack, escalas grandes y multiventana en hardware.

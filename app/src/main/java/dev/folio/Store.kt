@@ -4,9 +4,12 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.*
+import java.io.File
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 
 @Entity(primaryKeys=["key","part"])
@@ -21,9 +24,21 @@ data class Block(val key:String,val part:Int,val bytes:ByteArray)
         deleted.forEach(::remove)
         changes.forEach{(key,data)->
             remove(key)
-            val chunk=256*1024
-            for(i in data.indices step chunk) insert(Block(key,i/chunk,data.copyOfRange(i,minOf(data.size,i+chunk))))
+            write(key,data)
         }
+    }
+    @Query("SELECT EXISTS(SELECT 1 FROM Block WHERE `key`=:id)") abstract fun exists(id:String):Boolean
+    @Transaction open fun importBooks(index:ByteArray,pages:Map<String,ByteArray>){
+        pages.forEach{(id,data)->
+            check(!exists(id))
+            write(id,data)
+        }
+        remove("index")
+        write("index",index)
+    }
+    private fun write(key:String,data:ByteArray){
+        val chunk=256*1024
+        for(i in data.indices step chunk) insert(Block(key,i/chunk,data.copyOfRange(i,minOf(data.size,i+chunk))))
     }
 }
 @Database(entities=[Block::class],version=1,exportSchema=false)
@@ -64,10 +79,10 @@ class Archive(private val dao:Blocks){
         })}).also{saved=it.pagesById().mapValues{java.lang.ref.WeakReference(it.value)}}
     }
     private fun Library.pagesById()=books.flatMap{it.pages}.associateBy{it.id}
+    private fun Library.index()=copy(books=books.map{b->b.copy(pages=b.pages.map{it.copy(lines=emptyList())})})
     fun save(state:Library){
         val pages=state.pagesById()
-        val index=state.copy(books=state.books.map{b->b.copy(pages=b.pages.map{it.copy(lines=emptyList())})})
-        val changes=mutableMapOf("index" to codec.encodeToString(index).encodeToByteArray())
+        val changes=mutableMapOf("index" to codec.encodeToString(state.index()).encodeToByteArray())
         pages.forEach{(id,page)->
             if(!page.cold&&saved[id]?.get()!==page&&hydrated[id]?.get()!==page)
                 changes[id]=codec.encodeToString(page).encodeToByteArray()
@@ -76,6 +91,17 @@ class Archive(private val dao:Blocks){
         changes.keys.forEach{hydrated.remove(it)}
         hydrated.keys.retainAll(pages.keys)
         saved=pages.mapValues{java.lang.ref.WeakReference(it.value)}
+    }
+    internal fun importBooks(before:Library,merged:Library):Library{
+        val books=merged.books.drop(before.books.size)
+        val pages=books.flatMap{it.pages}.associate{it.id to codec.encodeToString(it).encodeToByteArray()}
+        val state=merged.copy(books=before.books+books.map{book->
+            book.copy(pages=book.pages.map{it.copy(lines=emptyList(),cold=true)})
+        })
+        val savedAfter=state.pagesById().mapValues{java.lang.ref.WeakReference(it.value)}
+        dao.importBooks(codec.encodeToString(state.index()).encodeToByteArray(),pages)
+        saved=savedAfter
+        return state
     }
 }
 
@@ -90,6 +116,8 @@ class Store(private val archive:Archive){
     val failed=MutableStateFlow(false)
     val committed=MutableStateFlow(0L)
     private val retry=Channel<Unit>(Channel.CONFLATED)
+    private val disk=Mutex()
+    private var deferredEdits:MutableList<(Library)->Library>?=null
     fun retrySave(){retry.trySend(Unit)}
     init {
         CoroutineScope(Dispatchers.IO).launch{
@@ -101,11 +129,13 @@ class Store(private val archive:Archive){
             for(snapshot in queue){
                 while(true){
                     try{
-                        archive.save(snapshot.state)
-                        synchronized(this@Store){
-                            failed.value=false
-                            saving.value=snapshot.revision!=revision
-                            if(!saving.value)committed.value=snapshot.revision
+                        disk.withLock {
+                            archive.save(snapshot.state)
+                            synchronized(this@Store){
+                                failed.value=false
+                                saving.value=snapshot.revision!=revision
+                                if(!saving.value)committed.value=snapshot.revision
+                            }
                         }
                         break
                     }
@@ -120,6 +150,48 @@ class Store(private val archive:Archive){
     }
     val readError=MutableStateFlow(false)
     suspend fun resolve(page:Page)=withContext(Dispatchers.IO){archive.resolve(page)}
+    internal suspend fun exportBackup(file:File,bookId:String?,appVersion:String)=afterSave { state ->
+        val context=currentCoroutineContext()
+        BackupFormat.write(file,state,bookId,appVersion,context::ensureActive,archive::resolve)
+    }
+    internal suspend fun importBackup(backup:Backup,allowCopies:Boolean):ImportSummary {
+        var result:ImportSummary?=null
+        afterSave(reserveEdits=true){ before ->
+            try {
+                currentCoroutineContext().ensureActive()
+                val summary=backup.summary(before)
+                val merged=backup.merge(before,allowCopies)
+                withContext(NonCancellable){
+                    val imported=archive.importBooks(before,merged)
+                    synchronized(this@Store){current.value=imported}
+                    result=summary.copy(folders=merged.folders.size-before.folders.size)
+                }
+            } finally {
+                synchronized(this){
+                    val edits=checkNotNull(deferredEdits)
+                    deferredEdits=null
+                    edits.forEach(::update)
+                }
+            }
+        }
+        return checkNotNull(result)
+    }
+    private suspend fun afterSave(reserveEdits:Boolean=false,action:suspend (Library)->Unit)=withContext(Dispatchers.IO){
+        while(true){
+            combine(saving,failed){pending,error->!pending||error}.first{it}
+            val done=disk.withLock{
+                val snapshot=synchronized(this@Store){
+                    if(failed.value)throw BackupException(BackupProblem.Save)
+                    if(saving.value)null else checkNotNull(current.value).also{
+                        if(reserveEdits)deferredEdits=mutableListOf()
+                    }
+                }
+                if(snapshot!=null)action(snapshot)
+                snapshot!=null
+            }
+            if(done)break
+        }
+    }
     // Never evict uncommitted edits. Hydration changes only the cache, not the revision.
     suspend fun window(id:String,center:Int){
         val book=current.value?.books?.find{it.id==id}?:return
@@ -150,6 +222,7 @@ class Store(private val archive:Archive){
         })
     }
     @Synchronized fun update(change:(Library)->Library){
+        deferredEdits?.let{it.add(change);return}
         val next=change(checkNotNull(current.value))
         if(next==current.value)return
         saving.value=true

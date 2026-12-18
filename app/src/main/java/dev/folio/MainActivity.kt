@@ -26,6 +26,8 @@ class MainActivity : androidx.activity.ComponentActivity(){
         enableEdgeToEdge()
         setContent{
             val vm=viewModel { Desk(Store.get(applicationContext)) }
+            val transfer=viewModel { BackupTransfer(application,vm.store) }
+            val importBackup=backupPicker(transfer)
             val lib by vm.store.state.collectAsState()
             val error by vm.store.failed.collectAsState()
             val readError by vm.store.readError.collectAsState()
@@ -51,11 +53,13 @@ class MainActivity : androidx.activity.ComponentActivity(){
                         else LibraryScreen(data,vm,{key->
                             data.prefs.defaultTool?.let{vm.preferences(data.prefs.copy(tool=it,mode=Mode.Ink))}
                             id=key
-                        },{settings=true})
+                        },{settings=true},transfer::prepare)
                         }
-                        if(settings)Settings(data.prefs,vm::preferences){settings=false}
+                        if(settings)Settings(data.prefs,vm::preferences,{settings=false},
+                            exportBackup={transfer.prepare(null)},importBackup=importBackup)
                     }
                 }
+                BackupDialog(transfer)
             }
         }
     }

@@ -1,3 +1,11 @@
+# 0.5.0 · Folio Backup · 18 diciembre 2026
+
+En Windows, `gradlew.bat --offline assembleDebug test lint assembleDebugAndroidTest` terminó correctamente. Pasaron 56 pruebas JVM. Lint registró 0 errores y los 9 avisos previos. Se usaron el wrapper, el SDK y las dependencias de la instalación existente.
+
+En FolioTablet 36.1 pasaron las 18 pruebas instrumentadas en 59,332 s con `am instrument` tras actualizar ambos APK mediante `install -r`. El recorrido SAF guardó un `.folio` en Descargas, canceló una importación y recuperó el cuaderno como copia. Room restauró una biblioteca aislada, revirtió un error del índice y confirmó un snapshot con escrituras pendientes y una página densa. El emulador se cerró al terminar. La validación física sigue pendiente.
+
+`aapt` confirmó `dev.folio` 0.5.0 (5). `apksigner` verificó la firma v2 con el mismo certificado que en el APK instalado de 0.4.0. SHA-256 del APK debug `5E7CA839588758D91CA9A5F1AF0E8891D7A96CCF9B725849A341D0C2164D1604`.
+
 # 0.4.0 · Craft & Ink · 17 diciembre 2026
 
 Estado inicial f398c4f. assembleDebug y test con --rerun-tasks correctos. Se conservaron Kotlin 2.4.21, AGP 9.5.3, Gradle 9.8.1, Room 2.8.5, SDK 37.2 y Compose BOM 2026.12.00. Inter local bajo OFL. Sin bibliotecas nuevas.

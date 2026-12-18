@@ -1,6 +1,6 @@
 # Plan vigente — evolución desde 0.4.0
 
-Las versiones siguientes son objetivos propuestos, no entregas realizadas. Mantener la validación física pendiente de 0.4.0: Smart Pen, palma, latencia, páginas densas y accesibilidad. No desinstalar una instalación con datos reales.
+Este plan registra el incremento de Folio Backup y los objetivos siguientes. Mantener la validación física pendiente de 0.4.0, incluidos Smart Pen, palma, latencia, páginas densas y accesibilidad. Conservar la instalación que contiene los datos reales.
 
 ## 0.5.0 — Folio Backup
 1. Auditar persistencia, cola de escrituras, formatos y pruebas existentes.
@@ -8,6 +8,8 @@ Las versiones siguientes son objetivos propuestos, no entregas realizadas. Mante
 3. Implementar validación e importación transaccional sin sobrescritura silenciosa.
 4. Integrar selección de archivos y acciones en biblioteca/ajustes existentes.
 5. Probar ida y vuelta, datos antiguos, conflictos, archivos dañados, fallos de escritura y recuperación en entorno aislado. Actualizar documentación y versión solo tras validar.
+
+Formato 1, snapshot e importación transaccional implementados y verificados en FolioTablet. Queda pendiente el recorrido físico de copia y recuperación en Xiaomi Pad 6. [Resultados](docs/BUILD_LOG.md) · [Formato y límites](docs/BACKUP_FORMAT.md)
 
 ## 0.5.1 — Visual Refinement
 Refinar componentes existentes, biblioteca, ajustes y editor; corregir navegación duplicada. Conservar motor, accesibilidad y temas. Aprobar referencias visuales antes de implementar.

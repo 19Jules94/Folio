@@ -51,7 +51,11 @@ import androidx.compose.animation.core.animateDpAsState
 }
 @Composable private fun DividerLine()=HorizontalDivider(Modifier.padding(start=34.dp),color=colors.outlineVariant)
 
-@Composable fun Settings(p:Prefs,save:(Prefs)->Unit,back:()->Unit){
+@Composable fun Settings(
+    p:Prefs,save:(Prefs)->Unit,back:()->Unit,exportBackup:()->Unit={},importBackup:()->Unit={}
+){
+    val context=androidx.compose.ui.platform.LocalContext.current
+    val version=remember(context){context.folioVersion()}
     var menu by rememberSaveable{mutableIntStateOf(0)}
     fun close(){menu=0}
     val prefsTool=p.defaultTool?:Tool.Ball
@@ -125,10 +129,14 @@ import androidx.compose.animation.core.animateDpAsState
                 }
             }
             Section(R.string.general){
+                SettingRow(R.string.backup_export_library,Glyph.Copy,"",exportBackup)
+                DividerLine()
+                SettingRow(R.string.backup_import,Glyph.Folder,"",importBackup)
+                DividerLine()
                 SettingRow(R.string.licenses,Glyph.ListRows,""){menu=R.string.licenses}
             }
             Section(R.string.about){
-                SettingRow(R.string.about,Glyph.Books,"0.4.0"){menu=R.string.about}
+                SettingRow(R.string.about,Glyph.Books,version){menu=R.string.about}
             }
             }
             }
@@ -164,10 +172,9 @@ import androidx.compose.animation.core.animateDpAsState
         R.string.custom->Sheet(s(menu),::close){
             ColorPicker(current){choice->save(p.copy(favorites=(listOf(choice.current)+p.favorites).distinct().take(4)));menu=R.string.swatch}
         }
-        R.string.about->Sheet(s(menu),::close){Brand();Text(s(R.string.tagline));Text("Folio  ·  0.4.0",style=meta)}
+        R.string.about->Sheet(s(menu),::close){Brand();Text(s(R.string.tagline));Text("Folio  ·  $version",style=meta)}
         R.string.licenses->Sheet(s(menu),::close){
             Text("AndroidX · Android Open Source Project\nKotlin · JetBrains\nApache License 2.0",style=label)
-            val context=androidx.compose.ui.platform.LocalContext.current
             val license by produceState(""){
                 value=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
                     listOf("Inter-OFL.txt","Apache-2.0.txt").joinToString("\n"){name->context.assets.open(name).bufferedReader().use{it.readText()}}

@@ -1,3 +1,12 @@
+# Folio Backup
+
+Ejecutar `gradlew.bat --offline assembleDebug test lint assembleDebugAndroidTest` y usar los comandos de instalación incremental y `am instrument` del bloque de reproducción en el AVD de pruebas FolioTablet.
+
+- `BackupTest` comprueba la ida y vuelta lógica, la revisión de página 1, los conflictos, las referencias, archivos truncados, entradas duplicadas o inseguras, hashes y límites.
+- `BackupStoreTest` comprueba los bloques v1 intactos, el snapshot de una página densa mientras hay escrituras pendientes, el guardado fallido, el rollback real de Room y las ediciones que llegan durante un commit.
+- `FlowTest.backupThroughLocalDocumentPicker` exporta un cuaderno a Descargas mediante SAF, cancela una importación y la repite como copia. Comprueba el contenido recuperado y el remapeo del UUID con una biblioteca aislada. Este recorrido usa DocumentsUI de FolioTablet con el selector en inglés.
+- Para comprobar SAF, exportar un cuaderno y la biblioteca, elegir un destino local y reimportar. Cancelar primero la confirmación y después importar como copia. Verificar los cuadernos en papelera, las carpetas, la última página y el zoom. Repetir la restauración en una biblioteca de pruebas vacía.
+
 # 0.4.0 · Craft & Ink
 
 Ejecutar en FolioTablet horizontal los comandos del bloque de reproducción inferior. FlowTest aísla los documentos de demostración en una base de pruebas. Los eventos sintéticos de dedo y punta no miden el hardware. Consultar BUILD_LOG.md para los resultados.

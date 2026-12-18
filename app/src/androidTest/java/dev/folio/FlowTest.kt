@@ -57,6 +57,99 @@ class FlowTest{
         assertTrue(store.state.value!!.books.first().favorite)
         assertFalse(store.state.value!!.books.first().trashed)
     }
+    @Test fun backupThroughLocalDocumentPicker(){
+        val store=Store.get(inst.targetContext)
+        ui.waitUntil(15000){store.state.value!=null}
+        val name="folio-saf-"+uid().take(12)
+        val book=Book(name,pages=listOf(Page(4,lines=listOf(Figure(Kind.Circle,Sample(30f,40f),14f,14f)))))
+        val filename="$name.folio"
+        val automation=inst.uiAutomation
+        val documents="com.google.android.documentsui"
+        val originalFlags=automation.serviceInfo.flags
+        automation.serviceInfo=automation.serviceInfo.apply{
+            flags=flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+        }
+        fun windowLabels(node:android.view.accessibility.AccessibilityNodeInfo):List<String> =
+            listOfNotNull(node.text?.toString(),node.contentDescription?.toString())+
+                (0 until node.childCount).mapNotNull{node.getChild(it)}.flatMap(::windowLabels)
+        fun picker(find:(android.view.accessibility.AccessibilityNodeInfo)->android.view.accessibility.AccessibilityNodeInfo?):
+            android.view.accessibility.AccessibilityNodeInfo {
+            val until=android.os.SystemClock.elapsedRealtime()+8000
+            while(android.os.SystemClock.elapsedRealtime()<until){
+                ui.mainClock.advanceTimeByFrame()
+                val root=automation.rootInActiveWindow
+                if(root!=null&&root.packageName.toString()==documents){
+                    find(root)?.takeIf{it.isEnabled&&it.isVisibleToUser}?.let{return it}
+                }
+                Thread.sleep(100)
+            }
+            val root=automation.rootInActiveWindow
+            error("DocumentsUI control was not found in ${root?.packageName}. ${root?.let(::windowLabels)}")
+        }
+        fun click(node:android.view.accessibility.AccessibilityNodeInfo){
+            var target=node
+            while(!target.isClickable)target=checkNotNull(target.parent)
+            repeat(10){
+                if(target.refresh()&&target.isEnabled&&target.performAction(
+                    android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK
+                ))return
+                Thread.sleep(100)
+            }
+            error("Could not click ${target.viewIdResourceName} in DocumentsUI")
+        }
+        fun downloads(){
+            val toolbar=picker{it.findAccessibilityNodeInfosByViewId("$documents:id/toolbar").firstOrNull()}
+            if(toolbar.findAccessibilityNodeInfosByText("Downloads").any{it.text=="Downloads"})return
+            val navigation=(0 until toolbar.childCount).mapNotNull{toolbar.getChild(it)}
+                .first{it.className=="android.widget.ImageButton"&&it.isClickable}
+            click(navigation)
+            click(picker{root->root.findAccessibilityNodeInfosByViewId("$documents:id/roots_list").firstOrNull()
+                ?.findAccessibilityNodeInfosByText("Downloads")?.firstOrNull{it.text=="Downloads"}})
+        }
+        fun await(id:Int){
+            val label=inst.targetContext.getString(id)
+            try{
+                ui.waitUntil(15000){ui.onAllNodesWithText(label)
+                    .fetchSemanticsNodes(atLeastOneRootRequired=false).isNotEmpty()}
+            }catch(e:ComposeTimeoutException){
+                val root=automation.rootInActiveWindow
+                throw AssertionError("Expected $label in ${root?.packageName}. ${root?.let(::windowLabels)}",e)
+            }
+        }
+        fun selectBackup(){
+            text(R.string.backup_import).performScrollTo().performClick()
+            downloads()
+            // DocumentsUI exposes a separate preview icon whose description includes the filename.
+            click(picker{root->root.findAccessibilityNodeInfosByText(filename).firstOrNull{it.text?.toString()==filename}})
+            await(R.string.backup_conflicts)
+        }
+        try {
+            ui.runOnIdle{store.update{Library(listOf(book))}}
+            button(R.string.more).performClick()
+            text(R.string.backup_export_book).performClick()
+            downloads()
+            assertEquals(filename,picker{it.findAccessibilityNodeInfosByViewId("android:id/title").firstOrNull{node->
+                node.className=="android.widget.EditText"
+            }}.text.toString())
+            click(picker{it.findAccessibilityNodeInfosByViewId("android:id/button1").firstOrNull()})
+            await(R.string.backup_exported)
+            text(R.string.back).performClick()
+            text(R.string.settings).performClick()
+            selectBackup()
+            text(R.string.cancel).performClick()
+            assertEquals(book.id,store.state.value!!.books.single().id)
+            selectBackup()
+            text(R.string.backup_import_copy).performClick()
+            await(R.string.backup_imported)
+            val restored=store.state.value!!.books.last()
+            assertNotEquals(book.id,restored.id)
+            val page=runBlocking{store.resolve(restored.pages.single())}
+            assertEquals(book.pages.single().copy(id=page.id),page)
+        } finally {
+            automation.executeShellCommand("rm -f /sdcard/Download/$filename").close()
+            automation.serviceInfo=automation.serviceInfo.apply{flags=originalFlags}
+        }
+    }
     @Test fun notebook(){
         ui.waitUntil(20000){ui.onAllNodesWithText(inst.targetContext.getString(R.string.books)).fetchSemanticsNodes().isNotEmpty()}
         capture("empty")
@@ -412,6 +505,7 @@ class FlowTest{
         val blocks=object:Blocks(){
             override fun read()=emptyList<Block>()
             override fun parts(id:String)=emptyList<Block>()
+            override fun exists(id:String)=false
             override fun remove(key:String){}
             override fun insert(block:Block){if(fail)throw java.io.IOException()}
         }

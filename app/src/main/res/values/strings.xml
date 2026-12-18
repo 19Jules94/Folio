@@ -139,4 +139,27 @@
     <string name="later">Move page down</string>
     <string name="recognized">Shape recognized</string>
     <string name="orientation">Orientation</string>
+    <string name="backup_title">Folio Backup</string>
+    <string name="backup_export_book">Export notebook</string>
+    <string name="backup_export_library">Export library</string>
+    <string name="backup_import">Import</string>
+    <string name="backup_import_copy">Import as copy</string>
+    <string name="backup_preparing">Preparing and checking the backup…</string>
+    <string name="backup_writing">Saving the backup…</string>
+    <string name="backup_reading">Reading and checking the backup…</string>
+    <string name="backup_applying">Saving imported notebooks and folders…</string>
+    <string name="backup_library_scope">Merge this backup with the current library, including notebooks in the trash.</string>
+    <string name="backup_counts">Notebooks %1$d · In trash %2$d · Pages %3$d · Folders %4$d</string>
+    <string name="backup_conflicts">Some IDs are already in use. Import as copy gives the conflicting items new IDs and keeps the existing items.</string>
+    <string name="backup_exported">Backup saved.</string>
+    <string name="backup_imported">Import complete.</string>
+    <string name="backup_version">This backup uses an unsupported format version.</string>
+    <string name="backup_limit">The backup exceeds the supported size or content limits.</string>
+    <string name="backup_save_error">Folio could not save pending changes. Wait for them to save and try again.</string>
+    <string name="backup_prepare_error">Folio could not prepare a valid backup.</string>
+    <string name="backup_copy_error">Folio could not finish saving the backup. The destination file may be incomplete.</string>
+    <string name="backup_read_error">Folio could not read the selected file.</string>
+    <string name="backup_invalid">The selected backup is damaged or invalid.</string>
+    <string name="backup_apply_error">The import could not be saved. Existing notebooks and folders were kept.</string>
+    <string name="backup_picker_error">The system file picker is unavailable.</string>
 </resources>

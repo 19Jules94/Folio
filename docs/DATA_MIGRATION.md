@@ -1,3 +1,7 @@
+# Folio Backup
+
+Folio Backup conserva Room 1. Puede exportar páginas locales de revisión 1 o 2 y aceptar ambas revisiones al importar. La exportación normaliza la copia a revisión 2 y deja intactos los bloques originales. Las páginas importadas se escriben en revisión 2. [Formato de copia](BACKUP_FORMAT.md)
+
 # Actualización a 0.4.0
 
 Room conserva su versión 1 y las páginas continúan en revisión 2. El índice admite posición opcional, preferencias de pausa, suavizado, borrado y creación de páginas. Los valores ausentes reciben los predeterminados. La marca temporal de página sin cargar se excluye de la serialización. Los estilos de portadas conservan su índice y actualizan la ilustración. Se mantienen los rellenos elegidos en documentos previos. No instalar una versión más antigua sobre documentos actualizados.

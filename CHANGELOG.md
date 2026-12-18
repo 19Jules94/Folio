@@ -1,3 +1,10 @@
+# 0.5.0 · Folio Backup
+
+- Exportación local de un cuaderno editable o de la biblioteca completa mediante el selector de archivos de Android.
+- Copias versionadas con SHA-256, carpetas, papelera, orden de páginas y posición de lectura.
+- Importación validada y transaccional con confirmación y opción de copiar los registros en conflicto.
+- Compatibilidad de lectura con páginas v1/v2 y conservación de Room 1.
+
 # 0.4.0 · Craft & Ink
 
 - Inter local, nuevas portadas, instrumentos vectoriales, panel de ajustes y propiedades junto al Dock.
